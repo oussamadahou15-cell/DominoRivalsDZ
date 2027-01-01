@@ -106,10 +106,10 @@ def table_model(theme=0):
 
     # A compact brass ashtray detail, kept outside the playable chain area.
     ashtray = trimesh.creation.cylinder(radius=.30, height=.075, sections=40)
-    ashtray.apply_translation((0, .30, -3.05))
+    ashtray.apply_translation((0, .30, -3.78))
     add(scene, ashtray, "BrassAshtray", BRASS)
     inner = trimesh.creation.cylinder(radius=.235, height=.012, sections=40)
-    inner.apply_translation((0, .342, -3.05))
+    inner.apply_translation((0, .342, -3.78))
     add(scene, inner, "AshtrayInset", WALNUT)
     return scene
 
