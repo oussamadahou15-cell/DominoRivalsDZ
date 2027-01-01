@@ -44,13 +44,11 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_UP -> {
                 val moved = kotlin.math.abs(event.x - previousTouchX) +
                     kotlin.math.abs(event.y - previousTouchY)
-                if (moved < 22f && event.y > height * 0.62f) {
-                    val count = sceneRenderer.handCount()
-                    if (count > 0) {
-                        val index = ((event.x / width.coerceAtLeast(1)) * count)
-                            .toInt().coerceIn(0, count - 1)
-                        sceneRenderer.handTile(index)?.let { onTileSelected?.invoke(it) }
-                    }
+                if (moved < 22f) {
+                    sceneRenderer.pickHandTile(
+                        event.x / width.coerceAtLeast(1).toFloat(),
+                        event.y / height.coerceAtLeast(1).toFloat()
+                    )?.let { onTileSelected?.invoke(it) }
                 }
                 return true
             }
@@ -87,8 +85,29 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
 
         fun setTiles(value: List<Tile>) { tiles = value.toList() }
         fun setHandTiles(value: List<Tile>) { handTiles = value.toList() }
-        fun handCount(): Int = handTiles.size
-        fun handTile(index: Int): Tile? = handTiles.getOrNull(index)
+        fun pickHandTile(screenX: Float, screenY: Float): Tile? {
+            val hand = handTiles.take(7)
+            if (hand.isEmpty()) return null
+            val angle = Math.toRadians(cameraAngle.toDouble())
+            val best = hand.indices.minByOrNull { index ->
+                val x = -(hand.size - 1) * 0.58 + index * 1.16
+                val z = 3.05
+                val rotatedX = x * cos(angle) + z * sin(angle)
+                val rotatedZ = -x * sin(angle) + z * cos(angle)
+                val projectedX = 0.5 + rotatedX / 13.0
+                val projectedY = 0.5 + rotatedZ / 10.0
+                kotlin.math.hypot(projectedX - screenX, projectedY - screenY)
+            } ?: return null
+            val x = -(hand.size - 1) * 0.58 + best * 1.16
+            val z = 3.05
+            val rotatedX = x * cos(angle) + z * sin(angle)
+            val rotatedZ = -x * sin(angle) + z * cos(angle)
+            val distance = kotlin.math.hypot(
+                0.5 + rotatedX / 13.0 - screenX,
+                0.5 + rotatedZ / 10.0 - screenY
+            )
+            return if (distance < 0.16) hand[best] else null
+        }
         fun setCamera(value: Float) { cameraAngle = value }
         fun setTableTheme(value: Int) { tableTheme = value.coerceIn(0, 2) }
 
