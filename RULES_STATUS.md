@@ -17,7 +17,7 @@ This document describes the current implementation on `feature/game-engine-and-a
 - Four consecutive passes end a blocked round. The team with fewer remaining pips wins; a tie is replayed.
 - Emptying a player's hand wins for that player's team; the opposing team's remaining pips are awarded.
 - Finishing with double-zero adds 50; finishing with double-six adds 100.
-- Match target can be selected as 100, 150 or 200.
+- Match target can be selected as 100, 150, 200 or a custom value.
 
 ## Not implemented / not yet release-ready
 
