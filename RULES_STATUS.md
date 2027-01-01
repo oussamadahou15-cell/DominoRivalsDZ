@@ -21,15 +21,16 @@ This file describes the current implementation on `feature/game-engine-and-apk`.
 - Cross: requires a four-arm board and a confirmed rule variant.
 - Kozel: scoring and deal/round structure need the exact variant agreed for this game.
 - «قرقبة»: no implementation until its exact local meaning and scoring consequence are confirmed.
-- «جر»: there is no boneyard with four players holding seven tiles each; define the intended callout behavior if it is a special local signal.
+- «جر» and «قرقبة» are teammate-hint callouts in the agreed terminology; their exact trigger conditions still need to be encoded.
 - Online matchmaking, server-authoritative turns, Bluetooth/Wi-Fi Direct, reconnection and anti-cheat.
 - Production GLB/Filament models, physically based materials, shadows, collision-aware placement and full placement animations.
 
 ## Current visual/audio additions
 - OpenGL ES 2.0 procedural 3D tabletop and domino geometry.
 - Up to 28 chain tiles arranged in four serpentine rows so the board does not silently truncate after nine tiles.
+- The player's seven hand tiles are also rendered as 3D domino pieces and can be tapped on the tabletop.
 - Green, blue and burgundy felt themes; camera angle presets and touch rotation.
-- Pip-drawn hand tiles and basic placement/pass/blocked feedback tones.
+- Basic placement/pass/blocked feedback tones; these are temporary tones, not the requested human Algerian Darija recordings.
 
 ## Verification
 GitHub Actions must pass both `:core-engine:testDebugUnitTest` and `:app:assembleDebug` before an APK can be considered buildable. A successful CI artifact still needs installation and play testing on a physical Android device.
