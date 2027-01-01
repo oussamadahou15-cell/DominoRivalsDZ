@@ -1,8 +1,14 @@
 package dz.domino.rivals
 
 import android.os.Bundle
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -18,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
 import dz.domino.engine.*
 
 private val Navy = Color(0xFF071522)
@@ -40,6 +47,32 @@ private fun DominoApp() {
     var customTargetOpen by remember { mutableStateOf(false) }
     var customTargetText by remember { mutableStateOf("100") }
     var round by remember { mutableStateOf(TeamRound.newRound(mode, target)) }
+    val context = LocalContext.current
+    val btStatus = remember { mutableStateOf("Bluetooth غير متصل") }
+    val btLastMessage = remember { mutableStateOf("") }
+    val btSession = remember {
+        BluetoothClassicSession(BluetoothAdapter.getDefaultAdapter(),
+            onStatus = { btStatus.value = it },
+            onMessage = { btLastMessage.value = it })
+    }
+    var btPendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var btDevices by remember { mutableStateOf(emptyList<android.bluetooth.BluetoothDevice>()) }
+    var btMenuOpen by remember { mutableStateOf(false) }
+    val btPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) btPendingAction?.invoke()
+        else btStatus.value = "يجب السماح بصلاحية Bluetooth للاتصال"
+        btPendingAction = null
+    }
+    fun withBluetoothPermission(action: () -> Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            btPendingAction = action
+            btPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        } else action()
+    }
+    DisposableEffect(btSession) { onDispose { btSession.close() } }
     var tableTheme by remember { mutableIntStateOf(0) }
     var cameraAngle by remember { mutableIntStateOf(0) }
     var cameraPresetVersion by remember { mutableIntStateOf(0) }
@@ -63,6 +96,40 @@ private fun DominoApp() {
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text("DOMINO RIVALS DZ", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
             Text("دومينو جزائرية • أربعة لاعبين • فريقان متقابلان", color = Color.LightGray, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(btStatus.value, color = if (btStatus.value.startsWith("متصل")) Gold else Color.LightGray,
+                        fontSize = 10.sp, maxLines = 2)
+                    if (btLastMessage.value.isNotBlank())
+                        Text("رسالة الجهاز: ${btLastMessage.value}", color = Color.LightGray, fontSize = 9.sp, maxLines = 1)
+                }
+                TextButton(onClick = {
+                    withBluetoothPermission { btSession.host() }
+                }) { Text("استضافة", color = Gold, fontSize = 11.sp) }
+                Box {
+                    TextButton(onClick = {
+                        withBluetoothPermission {
+                            btDevices = btSession.pairedDevices()
+                            btMenuOpen = true
+                        }
+                    }) { Text("اتصال بجهاز مقترن", color = Gold, fontSize = 11.sp) }
+                    DropdownMenu(expanded = btMenuOpen, onDismissRequest = { btMenuOpen = false }) {
+                        if (btDevices.isEmpty()) {
+                            DropdownMenuItem(text = { Text("لا توجد أجهزة مقترنة؛ اقترن من إعدادات الهاتف أولاً") },
+                                onClick = { btMenuOpen = false })
+                        } else btDevices.forEach { device ->
+                            DropdownMenuItem(
+                                text = { Text("${device.name ?: "جهاز Bluetooth"} • ${device.address}") },
+                                onClick = {
+                                    btMenuOpen = false
+                                    withBluetoothPermission { btSession.connect(device) }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 ModePicker(mode) { mode = it; round = TeamRound.newRound(mode, target) }
