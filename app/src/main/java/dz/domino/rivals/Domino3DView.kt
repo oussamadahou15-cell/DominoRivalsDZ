@@ -96,15 +96,15 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 val rotatedZ = -x * sin(angle) + z * cos(angle)
                 val projectedX = 0.5 + rotatedX / 13.0
                 val projectedY = 0.5 + rotatedZ / 10.0
-                kotlin.math.hypot(projectedX - screenX, projectedY - screenY)
+                kotlin.math.hypot(projectedX - screenX.toDouble(), projectedY - screenY.toDouble())
             } ?: return null
             val x = -(hand.size - 1) * 0.58 + best * 1.16
             val z = 3.05
             val rotatedX = x * cos(angle) + z * sin(angle)
             val rotatedZ = -x * sin(angle) + z * cos(angle)
             val distance = kotlin.math.hypot(
-                0.5 + rotatedX / 13.0 - screenX,
-                0.5 + rotatedZ / 10.0 - screenY
+                0.5 + rotatedX / 13.0 - screenX.toDouble(),
+                0.5 + rotatedZ / 10.0 - screenY.toDouble()
             )
             return if (distance < 0.16) hand[best] else null
         }
