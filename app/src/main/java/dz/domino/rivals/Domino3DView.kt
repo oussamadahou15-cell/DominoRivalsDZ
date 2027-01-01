@@ -18,7 +18,9 @@ import kotlin.math.sin
 class Domino3DView(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = TableRenderer()
     private var previousTouchX = 0f
+    private var previousTouchY = 0f
     private var cameraYaw = 0f
+    var onTileSelected: ((Tile) -> Unit)? = null
     init {
         setEGLContextClientVersion(2)
         setRenderer(sceneRenderer)
@@ -26,6 +28,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
         preserveEGLContextOnPause = true
     }
     fun setTiles(tiles: List<Tile>) = sceneRenderer.setTiles(tiles)
+    fun setHandTiles(tiles: List<Tile>) = sceneRenderer.setHandTiles(tiles)
     fun setCamera(angle: Float) {
         cameraYaw = angle
         sceneRenderer.setCamera(angle)
@@ -33,10 +36,28 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     fun setTableTheme(theme: Int) = sceneRenderer.setTableTheme(theme)
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { previousTouchX = event.x; return true }
+            MotionEvent.ACTION_DOWN -> {
+                previousTouchX = event.x
+                previousTouchY = event.y
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                val moved = kotlin.math.abs(event.x - previousTouchX) +
+                    kotlin.math.abs(event.y - previousTouchY)
+                if (moved < 22f && event.y > height * 0.62f) {
+                    val count = sceneRenderer.handCount()
+                    if (count > 0) {
+                        val index = ((event.x / width.coerceAtLeast(1)) * count)
+                            .toInt().coerceIn(0, count - 1)
+                        sceneRenderer.handTile(index)?.let { onTileSelected?.invoke(it) }
+                    }
+                }
+                return true
+            }
             MotionEvent.ACTION_MOVE -> {
                 cameraYaw = (cameraYaw + (event.x - previousTouchX) * 0.45f) % 360f
                 previousTouchX = event.x
+                previousTouchY = event.y
                 sceneRenderer.setCamera(cameraYaw)
                 return true
             }
@@ -45,7 +66,8 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     }
 
     private class TableRenderer : Renderer {
-        @Volatile private var tiles: List<Tile> = listOf(Tile(6,6),Tile(6,3),Tile(3,1),Tile(1,5),Tile(5,5),Tile(5,2),Tile(2,0))
+        @Volatile private var tiles: List<Tile> = emptyList()
+        @Volatile private var handTiles: List<Tile> = emptyList()
         @Volatile private var cameraAngle = 0f
         @Volatile private var tableTheme = 0
         private var program = 0
@@ -63,7 +85,10 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
         private var cubeCount = 0
         private var sphereCount = 0
 
-        fun setTiles(value: List<Tile>) { tiles = if (value.isEmpty()) listOf(Tile(6,6),Tile(6,3),Tile(3,1),Tile(1,5),Tile(5,5)) else value.toList() }
+        fun setTiles(value: List<Tile>) { tiles = value.toList() }
+        fun setHandTiles(value: List<Tile>) { handTiles = value.toList() }
+        fun handCount(): Int = handTiles.size
+        fun handTile(index: Int): Tile? = handTiles.getOrNull(index)
         fun setCamera(value: Float) { cameraAngle = value }
         fun setTableTheme(value: Int) { tableTheme = value.coerceIn(0, 2) }
 
@@ -124,6 +149,11 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 val z = -2.10f + row * 1.40f
                 val rotation = if (row % 2 == 0) 0f else 90f
                 drawDomino(x, 0.005f, z, rotation, tile)
+            }
+            val hand = handTiles.take(7)
+            val handStart = -(hand.size - 1) * 0.58f
+            hand.forEachIndexed { index, tile ->
+                drawDomino(handStart + index * 1.16f, 0.018f, 3.05f, 0f, tile)
             }
         }
 
