@@ -1,0 +1,71 @@
+package dz.domino.engine
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class TeamRoundTest {
+    @Test fun dealsSevenTilesToEachOfFourSeats() {
+        val game = TeamRound.newRound(random = kotlin.random.Random(7))
+        assertEquals(4, game.hands.size)
+        assertTrue(game.hands.all { it.size == 7 })
+        assertEquals(28, game.hands.flatten().distinct().size)
+    }
+
+    @Test fun partnersAreOppositeSeatsAndOnlyActiveSeatCanPlay() {
+        val game = TeamRound.newRound(random = kotlin.random.Random(9))
+        assertTrue(game.isTeamZero(0))
+        assertTrue(game.isTeamZero(2))
+        assertFalse(game.isTeamZero(1))
+        assertFalse(game.isTeamZero(3))
+        val tile = game.hands[1].first()
+        assertEquals(game, game.play(1, tile, BoardEnd.RIGHT))
+    }
+
+    @Test fun rejectsMismatchedTileAndAcceptsMatchingTileOnEitherEnd() {
+        val game = TeamRound(
+            mode = GameMode.BLOCK,
+            hands = listOf(listOf(Tile(2, 5)), emptyList(), emptyList(), emptyList()),
+            chain = listOf(Tile(1, 2), Tile(2, 4))
+        )
+        assertFalse(game.canPlayAtForTest(Tile(5, 6), BoardEnd.RIGHT))
+        assertTrue(game.canPlayAtForTest(Tile(4, 6), BoardEnd.RIGHT))
+        assertTrue(game.canPlayAtForTest(Tile(1, 6), BoardEnd.LEFT))
+    }
+
+    @Test fun fourConsecutivePassesEndRoundAsBlocked() {
+        var game = TeamRound(
+            mode = GameMode.BLOCK,
+            hands = listOf(listOf(Tile(0, 0)), listOf(Tile(1, 1)),
+                listOf(Tile(2, 2)), listOf(Tile(3, 3))),
+            chain = listOf(Tile(4, 5))
+        )
+        repeat(4) { game = game.pass(game.currentSeat) }
+        assertTrue(game.roundOver)
+        assertTrue(game.message.contains("بلعة"))
+    }
+
+    @Test fun winningDoubleZeroAwardsFiftyBonus() {
+        val game = TeamRound(
+            mode = GameMode.BLOCK,
+            hands = listOf(listOf(Tile(0, 0)), listOf(Tile(1, 2)),
+                listOf(Tile(2, 3)), listOf(Tile(3, 4)))
+        )
+        val result = game.play(0, Tile(0, 0), BoardEnd.RIGHT)
+        assertTrue(result.roundOver)
+        assertEquals(50 + 1 + 2 + 2 + 3 + 3 + 4, result.teamZeroScore)
+    }
+
+    @Test fun configurableTargetEndsMatch() {
+        val game = TeamRound(
+            mode = GameMode.BLOCK,
+            hands = listOf(listOf(Tile(6, 6)), listOf(Tile(1, 1)),
+                listOf(Tile(1, 2)), listOf(Tile(2, 2))),
+            teamZeroScore = 90, targetScore = 100
+        )
+        val result = game.play(0, Tile(6, 6), BoardEnd.RIGHT)
+        assertTrue(result.matchOver)
+    }
+
+    private fun TeamRound.canPlayAtForTest(tile: Tile, end: BoardEnd): Boolean =
+        if (end == BoardEnd.LEFT) tile.matches(leftEnd!!) else tile.matches(rightEnd!!)
+}
