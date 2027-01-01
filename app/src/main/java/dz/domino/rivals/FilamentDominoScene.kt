@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import io.github.sceneview.SceneView
-import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
@@ -26,11 +25,7 @@ fun FilamentDominoScene(
         modifier = modifier,
         autoCenterContent = false,
         autoFitContent = true,
-        cameraManipulator = null,
-        cameraNode = rememberCameraNode().apply {
-            position = Position(x = 0f, y = 8.8f, z = 12.8f)
-            lookAt(Position(x = 0f, y = 0f, z = 0f))
-        }
+        cameraManipulator = null
     ) {
         val table = rememberModelInstance(modelLoader, "models/domino_table_${tableTheme.coerceIn(0, 2)}.glb")
         val tableYaw = cameraAngle.toFloat()
