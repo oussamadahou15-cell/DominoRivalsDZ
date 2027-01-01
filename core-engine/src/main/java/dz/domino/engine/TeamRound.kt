@@ -51,9 +51,16 @@ data class TeamRound(
             else -> chain + oriented
         }
         val nextHands = hands.toMutableList().also { it[seat] = it[seat] - tile }
+        val movePoints = scoreMove(nextChain, mode)
+        val zeroScore = teamZeroScore + if (isTeamZero(seat)) movePoints else 0
+        val oneScore = teamOneScore + if (!isTeamZero(seat)) movePoints else 0
         val next = copy(hands = nextHands, chain = nextChain, consecutivePasses = 0,
-            lastPlayed = tile, message = "اللاعب ${seat + 1} وضع حجراً")
+            teamZeroScore = zeroScore, teamOneScore = oneScore,
+            lastPlayed = tile, message = "اللاعب ${seat + 1} وضع حجراً" +
+                if (movePoints > 0) " (+$movePoints)" else "")
         if (nextHands[seat].isEmpty()) return next.finish(seat, tile, false)
+        if (zeroScore >= targetScore || oneScore >= targetScore)
+            return next.copy(roundOver = true, matchOver = true, message = "انتهت المباراة — بلغ أحد الفريقين الهدف")
         return next.copy(currentSeat = (seat + 1) % 4)
     }
 
@@ -92,6 +99,15 @@ data class TeamRound(
         else -> null
     }
 
+    private fun scoreMove(board: List<Tile>, gameMode: GameMode): Int {
+        val total = (board.firstOrNull()?.left ?: 0) + (board.lastOrNull()?.right ?: 0)
+        return when (gameMode) {
+            GameMode.ALL_FIVES -> if (total > 0 && total % 5 == 0) total else 0
+            GameMode.ALL_THREES -> if (total > 0 && total % 3 == 0) total else 0
+            else -> 0
+        }
+    }
+
     private fun finish(winningSeat: Int?, winningTile: Tile?, blocked: Boolean): TeamRound {
         val winnerTeam = if (blocked) when {
             teamZeroPips < teamOnePips -> 0
@@ -105,13 +121,7 @@ data class TeamRound(
             winningTile?.isDouble == true && winningTile.left == 6 -> 100
             else -> 0
         } else 0
-        val endsTotal = (leftEnd ?: 0) + (rightEnd ?: 0)
-        val modePoints = when (mode) {
-            GameMode.ALL_FIVES -> if (endsTotal > 0 && endsTotal % 5 == 0) endsTotal else 0
-            GameMode.ALL_THREES -> if (endsTotal > 0 && endsTotal % 3 == 0) endsTotal else 0
-            else -> 0
-        }
-        val points = losingPips + bonus + modePoints
+        val points = losingPips + bonus
         val newZero = teamZeroScore + if (winnerTeam == 0) points else 0
         val newOne = teamOneScore + if (winnerTeam == 1) points else 0
         val matchDone = newZero >= targetScore || newOne >= targetScore
