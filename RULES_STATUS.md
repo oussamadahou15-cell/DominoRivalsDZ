@@ -1,36 +1,45 @@
 # Rules and feature status
 
-This file describes the current implementation on `feature/game-engine-and-apk`. It is not a claim that the whole game is release-ready.
+This document describes the current implementation on `feature/game-engine-and-apk`. A successful APK build does not mean every mode or online feature is complete.
 
-## Active playable modes
-- **Draw**: four seats receive seven tiles each from the 28-tile double-six set. With four players there is no remaining boneyard, so a player with no legal tile passes.
-- **Block**: no draw pile; a player must pass when no legal placement exists.
-- **All Fives**: the active team scores the sum of the exposed ends whenever that sum is a positive multiple of five.
-- **All Threes**: same scoring approach using multiples of three.
+## Playable local modes
 
-## Partnership and round rules
-- Seats 0 and 2 form one team; seats 1 and 3 form the other.
+- **Draw**: four seats receive seven tiles each from the 28-tile Double-Six set. Because all 28 tiles are dealt, there is no boneyard; a player with no legal move passes.
+- **Block**: a player passes when no legal placement exists.
+- **All Fives**: the active team scores the exposed-end sum when it is a positive multiple of five.
+- **All Threes**: the active team scores the exposed-end sum when it is a positive multiple of three.
+
+## Partnership rules implemented
+
+- Seats 0 and 2 form team 0; seats 1 and 3 form team 1.
 - A legal move must match the selected left or right exposed end.
-- A seat cannot play out of turn and cannot pass while it has a legal move.
+- A player cannot play out of turn or pass while a legal tile exists.
 - Four consecutive passes end a blocked round. The team with fewer remaining pips wins; a tie is replayed.
-- A player emptying their hand wins for their team; the opposing team's remaining pips are awarded.
+- Emptying a player's hand wins for that player's team; the opposing team's remaining pips are awarded.
 - Finishing with double-zero adds 50; finishing with double-six adds 100.
-- Match target can be set to 100, 150 or 200.
+- Match target can be selected as 100, 150 or 200.
 
-## Not yet implemented
-- Cross: requires a four-arm board and a confirmed rule variant.
-- Kozel: scoring and deal/round structure need the exact variant agreed for this game.
-- «قرقبة»: no implementation until its exact local meaning and scoring consequence are confirmed.
-- «جر» and «قرقبة» are teammate-hint callouts in the agreed terminology; their exact trigger conditions still need to be encoded.
-- Online matchmaking, server-authoritative turns, Bluetooth/Wi-Fi Direct, reconnection and anti-cheat.
-- Production GLB/Filament models, physically based materials, shadows, collision-aware placement and full placement animations.
+## Not implemented / not yet release-ready
 
-## Current visual/audio additions
-- OpenGL ES 2.0 procedural 3D tabletop and domino geometry.
-- Up to 28 chain tiles arranged in five serpentine rows so the board does not silently truncate after nine tiles.
-- The player's seven hand tiles are rendered as smaller 3D domino pieces and can be dragged to the left or right end of the chain.
-- Green, blue and burgundy felt themes; camera angle presets and touch rotation.
-- Synthesized «جر» scrape and two-tap «قرقبة» placement effects, plus temporary «فايت» and «بلعة» tones. These are generated effects, not authentic recorded sounds; verify levels and timing on a physical phone.
+- **Cross**: no four-arm/spinner board or Cross-specific placement validator yet.
+- **Kozel**: the exact agreed local variant and its scoring/deal structure are not implemented.
+- Online matchmaking, authoritative server turns, Bluetooth/Wi-Fi Direct, reconnection and anti-cheat.
+- Advanced AI with partnership coordination and hidden-hand inference.
+- Physical-device calibration of Filament hit testing, drag/drop and rendering performance.
+- Signed release build and device QA.
 
-## Verification
-GitHub Actions must pass both `:core-engine:testDebugUnitTest` and `:app:assembleDebug` before an APK can be considered buildable. A successful CI artifact still needs installation and play testing on a physical Android device.
+## 3D and audio status
+
+- Google Filament renders offline-generated GLB models.
+- Three felt themes: green, blue and burgundy.
+- Tile bodies use subdivision and Taubin smoothing for softened edges; ivory PBR material, brass centre divider and dark pips.
+- Table includes walnut frame/legs, brass trim, player rails, tea-glass props and ashtray detail.
+- Chain layout is a compact serpentine arrangement, not a physics simulation; collision-aware animation remains future work.
+- «جر» is a synthesized stone-on-table scrape effect.
+- «قرقبة» is two synthesized tabletop knocks in quick succession.
+- «فايت» and «بلعة» have simple synthesized notification tones.
+- Audio is generated locally and is not an authentic field recording.
+
+## Build verification
+
+CI must pass `:core-engine:testDebugUnitTest` and `:app:assembleDebug`. A successful CI artifact proves compilation and test success only. Install and play-test on physical Android devices before calling any build release-ready.
