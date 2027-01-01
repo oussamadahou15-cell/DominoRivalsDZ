@@ -142,7 +142,12 @@ private fun ModePicker(mode: GameMode, onMode: (GameMode) -> Unit) {
         OutlinedButton(onClick = { expanded = true }) { Text("النمط: ${mode.title}", color = Gold) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             GameMode.values().forEach { item ->
-                DropdownMenuItem(text = { Text(item.title) }, onClick = { expanded = false; onMode(item) })
+                val experimental = item == GameMode.CROSS || item == GameMode.KOZEL
+                DropdownMenuItem(
+                    enabled = !experimental,
+                    text = { Text(item.title + if (experimental) " — قيد التطوير" else "") },
+                    onClick = { expanded = false; onMode(item) }
+                )
             }
         }
     }
