@@ -59,7 +59,7 @@ def tile_model(left, right):
             add(scene, pip, f"Pip_{half}_{index}", PIP)
     return scene
 
-def table_model():
+def table_model(theme=0):
     scene = trimesh.Scene()
     def box(name, size, position, material):
         mesh = trimesh.creation.box(extents=size)
@@ -67,7 +67,7 @@ def table_model():
         add(scene, mesh, name, material)
 
     box("SolidWalnutTableTop", (11.2, .42, 8.2), (0, 0, 0), WALNUT)
-    box("EmeraldPlayingSurface", (10.15, .035, 7.15), (0, .228, 0), FELT)
+    felt = [FELT, pbr("Midnight blue felt", (17, 45, 88), 0.0, 0.96), pbr("Burgundy felt", (83, 25, 39), 0.0, 0.96)][theme]\n    box("PlayingSurface", (10.15, .035, 7.15), (0, .228, 0), felt)
     box("BrassTrimFront", (10.25, .018, .045), (0, .252, 3.59), BRASS)
     box("BrassTrimBack", (10.25, .018, .045), (0, .252, -3.59), BRASS)
     box("BrassTrimLeft", (.045, .018, 7.2), (-5.1, .252, 0), BRASS)
@@ -83,5 +83,5 @@ for a in range(7):
         path = OUT / f"tile_{a}_{b}.glb"
         tile_model(a, b).export(path, file_type="glb")
 
-table_model().export(OUT / "domino_table.glb", file_type="glb")
+for theme in range(3):\n    table_model(theme).export(OUT / f"domino_table_{theme}.glb", file_type="glb")
 print(f"Generated {len(list(OUT.glob('*.glb')))} Filament GLB assets in {OUT}")
