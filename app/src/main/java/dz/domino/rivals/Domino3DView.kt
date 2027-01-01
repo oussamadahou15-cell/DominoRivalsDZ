@@ -95,12 +95,12 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
             GLES20.glViewport(0,0,width,height)
-            Matrix.perspectiveM(projection,0,38f,width.toFloat()/height.coerceAtLeast(1),0.1f,30f)
+            Matrix.perspectiveM(projection,0,48f,width.toFloat()/height.coerceAtLeast(1),0.1f,40f)
         }
 
         override fun onDrawFrame(gl: GL10?) {
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-            Matrix.setLookAtM(view,0, 0f,4.8f,7.4f, 0f,0f,0f, 0f,1f,0f)
+            Matrix.setLookAtM(view,0, 0f,7.0f,10.5f, 0f,0f,0f, 0f,1f,0f)
             val rotate=FloatArray(16); Matrix.setRotateM(rotate,0,cameraAngle,0f,1f,0f)
             val rotatedView=FloatArray(16); Matrix.multiplyMM(rotatedView,0,view,0,rotate,0)
             Matrix.multiplyMM(vp,0,projection,0,rotatedView,0)
@@ -122,7 +122,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 val x = if (row % 2 == 0) -3.45f + column * 1.15f
                         else 3.45f - column * 1.15f
                 val z = -2.10f + row * 1.40f
-                val rotation = if (row % 2 == 0) 0f else 180f
+                val rotation = if (row % 2 == 0) 0f else 90f
                 drawDomino(x, 0.005f, z, rotation, tile)
             }
         }
