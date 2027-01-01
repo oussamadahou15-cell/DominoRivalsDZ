@@ -44,7 +44,6 @@ private fun DominoApp() {
     var mode by remember { mutableStateOf(GameMode.DRAW) }
     var target by remember { mutableIntStateOf(100) }
     var round by remember { mutableStateOf(TeamRound.newRound(mode, target)) }
-    var selectedEnd by remember { mutableStateOf(BoardEnd.RIGHT) }
     var tableTheme by remember { mutableIntStateOf(0) }
     var cameraAngle by remember { mutableIntStateOf(0) }
     var cameraPresetVersion by remember { mutableIntStateOf(0) }
@@ -54,8 +53,7 @@ private fun DominoApp() {
     fun newRound() {
         round = if (round.matchOver) TeamRound.newRound(mode, target)
         else TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
-        selectedEnd = BoardEnd.RIGHT
-    }
+     }
     fun afterHumanMove(updated: TeamRound) {
         var next = updated
         repeat(4) {
@@ -115,9 +113,9 @@ private fun DominoApp() {
                         it.setHandTiles(round.hands[0])
                         it.setTableTheme(tableTheme)
                         it.setCameraPreset(cameraAngle.toFloat(), cameraPresetVersion)
-                        it.onTileSelected = { tile ->
+                        it.onTileDropped = { tile, end ->
                             if (round.currentSeat == 0 && !round.roundOver) {
-                                val updated = round.play(0, tile, selectedEnd)
+                                val updated = round.play(0, tile, end)
                                 if (updated.chain == round.chain) sounds.fait()
                                 afterHumanMove(updated)
                             }
@@ -134,16 +132,9 @@ private fun DominoApp() {
                 }
             }
             Spacer(Modifier.height(5.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Text("اختر جهة الوضع:", color = Color.White, fontSize = 12.sp)
-                FilterChip(selected = selectedEnd == BoardEnd.LEFT, onClick = { selectedEnd = BoardEnd.LEFT },
-                    label = { Text("يسار") })
-                FilterChip(selected = selectedEnd == BoardEnd.RIGHT, onClick = { selectedEnd = BoardEnd.RIGHT },
-                    label = { Text("يمين") })
-            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SeatLabel("أنت • اللاعب 1", round.hands[0].size, round.currentSeat == 0)
-                Text("اضغط على حجر من يدك ثلاثية الأبعاد", color = Gold, fontSize = 10.sp)
+                Text("اسحب الحجر إلى يسار أو يمين السلسلة", color = Gold, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
