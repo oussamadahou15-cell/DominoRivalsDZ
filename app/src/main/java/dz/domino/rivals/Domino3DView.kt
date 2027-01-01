@@ -6,6 +6,7 @@ import android.view.MotionEvent
 import android.opengl.GLES20
 import android.opengl.Matrix
 import dz.domino.engine.Tile
+import dz.domino.engine.BoardEnd
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -114,7 +115,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 kotlin.math.hypot(projectedX - screenX.toDouble(), projectedY - screenY.toDouble())
             } ?: return null
             val x = -(hand.size - 1) * 0.58 + best * 1.16
-            val z = 3.05
+            val z = 3.20
             val rotatedX = x * cos(angle) + z * sin(angle)
             val rotatedZ = -x * sin(angle) + z * cos(angle)
             val distance = kotlin.math.hypot(
@@ -173,7 +174,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 else -> floatArrayOf(0.045f, 0.19f, 0.14f, 1f)
             }
             drawCube(0f,-0.105f,0f,5.0f,0.035f,3.5f,felt)
-            // Four serpentine rows keep the full 28-tile chain visible on the table.
+            // Five serpentine rows keep the full 28-tile chain visible on the table.
             val snapshot = tiles.take(28)
             snapshot.forEachIndexed { index, tile ->
                 val row = index / 6
