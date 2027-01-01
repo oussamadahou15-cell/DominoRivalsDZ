@@ -21,7 +21,7 @@ Active work is on `feature/game-engine-and-apk`. The `main` branch is intentiona
 - Finish bonuses: double-zero +50 and double-six +100.
 - All Fives and All Threes exposed-end scoring.
 - Synthesized «جر» friction Foley and two-hit «قرقبة» tabletop Foley, plus «فايت» and «بلعة» tones.
-- Classic Bluetooth RFCOMM host/connect transport for already-paired Android devices (no internet transport or discovery). A versioned, privacy-safe snapshot/command wire contract is now covered by unit tests; snapshots include only the receiving player's hand plus opponents' hand counts. The protocol is not yet wired into the game UI, so this is not yet a playable Bluetooth multiplayer mode.\n- GitHub Actions builds a debug APK and runs core-engine unit tests.
+- Classic Bluetooth RFCOMM host/connect transport for already-paired Android devices (no internet transport or discovery). A versioned, privacy-safe snapshot/command wire contract and host-authoritative turn coordinator are now covered by unit tests; snapshots include only the receiving player's hand plus opponents' hand counts, and the host validates remote turns/moves/passes before advancing AI seats. This controller is not yet wired into the game UI, so this is not yet a playable Bluetooth multiplayer mode.\n- GitHub Actions builds a debug APK and runs core-engine unit tests.
 
 ## Honest limitations / remaining work
 
