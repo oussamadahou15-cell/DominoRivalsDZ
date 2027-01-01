@@ -1,47 +1,56 @@
 # DominoRivalsDZ
 
-Native Android Algerian domino project built with Kotlin, Jetpack Compose and OpenGL ES 2.0.
+Native Android Algerian domino project built with Kotlin, Jetpack Compose and Google Filament (SceneView). The app does not use WebView.
 
-## Current development branch
+## Development branch
 
-Work is being done on `feature/game-engine-and-apk`. The `main` branch is intentionally left unchanged.
+Active work is on `feature/game-engine-and-apk`. The `main` branch is intentionally unchanged.
 
-### Implemented in this branch
-- Android-native application (no WebView).
-- Double-Six set and four seats, seven tiles per seat.
-- Partnership model: seats 1 and 3 are teammates; seats 2 and 4 are the opposing team.
-- Turn validation, legal end matching, left/right placement and hidden opponent hands in the UI.
-- Heuristic computer moves that balance pip shedding, immediate scoring and follow-up mobility.
-- Synthesized «جر» scrape and double-tap «قرقبة» placement effects.
-- Pass handling and blocked-round detection after four consecutive passes.
-- Team score tracking and configurable 100 / 150 / 200 point match targets.
-- 0-0 finish bonus (+50) and 6-6 finish bonus (+100).
-- Per-move exposed-end scoring for All Fives and All Threes.
-- Procedural 3D table and domino geometry through OpenGL ES 2.0; drag to rotate the camera.
-- GitHub Actions workflow for unit tests and a debug APK artifact.
+## Implemented foundation
 
-### Known work still required
-This is an active prototype, not a finished commercial game. The following must not be treated as complete yet:
-- Cross needs a true four-arm/spinner board and its own placement validation.
-- Kozel needs its exact agreed scoring/round rules.
-- The special local rules «قرقبة» and any variant-specific «بلعة» details need their exact agreed definitions before they can be encoded safely.
-- The current renderer uses procedural geometry, not production GLB/Filament assets, realistic physics or full placement animations.
-- Online matchmaking, Bluetooth/Wi-Fi multiplayer, reconnect handling and secure authoritative networking are not implemented.
-- AI is a lightweight heuristic, not full partnership strategy or hidden-hand inference.
-- Authentic recorded Algerian sound effects and physical-device audio calibration remain outstanding.
-- Device testing and a successful CI build are required before calling the APK release-ready.
+- Native Android app, Kotlin and Jetpack Compose.
+- Filament scene with offline-generated GLB assets; no runtime asset downloads.
+- Three table felt themes (emerald, midnight blue and burgundy).
+- Double-Six tile set models (28 unique face combinations), softened ivory tile bodies, brass dividers and dark pips.
+- Premium tabletop details: walnut frame/legs, brass trim, player rails, tea-glass props and an ashtray prop.
+- Four-seat partnership round model: seats 1 and 3 are teammates; seats 2 and 4 are the opposing team.
+- Seven tiles per seat, legal left/right matching, turn validation and hidden opponent tile values in the renderer.
+- Local human-versus-three-computer turn loop with a lightweight heuristic opponent.
+- Blocked-round detection after four consecutive passes, lower-pip team wins, tied block is replayed.
+- Configurable 100 / 150 / 200 point match target.
+- Finish bonuses: double-zero +50 and double-six +100.
+- All Fives and All Threes exposed-end scoring.
+- Synthesized «جر» friction Foley and two-hit «قرقبة» tabletop Foley, plus «فايت» and «بلعة» tones.
+- GitHub Actions builds a debug APK and runs core-engine unit tests.
 
-## Build
+## Honest limitations / remaining work
 
-GitHub Actions runs on pushes to `main` and `feature/**`, pull requests to `main`, and manual dispatch. It runs:
+This repository is still an evolving prototype, not a finished commercial game. Do not interpret a successful CI build as proof of complete gameplay or device compatibility.
+
+- Cross is not implemented as a four-arm/spinner board.
+- Kozel's exact variant-specific rules and scoring are not implemented; the menu keeps it disabled.
+- The current chain renderer is a compact serpentine display, not a physically simulated domino chain.
+- Drag/drop hit testing still uses a legacy transparent touch layer; its coordinate mapping must be calibrated against Filament on real phones.
+- Online multiplayer, Bluetooth/Wi-Fi Direct, matchmaking, authoritative server turns and reconnect support are not implemented.
+- The AI is a local heuristic, not advanced partnership strategy or hidden-hand inference.
+- Sound effects are synthesized locally, not authentic recorded Foley.
+- No signed release APK or physical-device QA has been completed.
+
+## Build from source
+
+The GLB assets are generated before Gradle builds the app:
 
 ```bash
+python -m pip install trimesh
+python tools/generate_filament_assets.py
 gradle :core-engine:testDebugUnitTest
 gradle :app:assembleDebug
 ```
 
-The generated debug APK is uploaded as the `DominoRivalsDZ-debug-apk` workflow artifact when the build succeeds.
+CI uses JDK 21, Android SDK 36 and Gradle 8.11.1. It uploads `DominoRivalsDZ-filament-debug-apk` as a short-lived debug artifact. The generated `app/src/main/assets/models/` directory is a build output; run the generator before opening/building the project locally.
 
 ## Project modules
-- `:app`: Android application and OpenGL table renderer.
-- `:core-engine`: deterministic game/rules logic and unit tests.
+
+- `:app`: Android UI, Filament renderer and sound effects.
+- `:core-engine`: domino rules, partnership round state and unit tests.
+- `tools/generate_filament_assets.py`: offline GLB asset generator.
