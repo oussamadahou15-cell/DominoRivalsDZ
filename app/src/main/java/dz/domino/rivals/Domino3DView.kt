@@ -26,7 +26,10 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
         preserveEGLContextOnPause = true
     }
     fun setTiles(tiles: List<Tile>) = sceneRenderer.setTiles(tiles)
-    fun setCamera(angle: Float) = sceneRenderer.setCamera(angle)
+    fun setCamera(angle: Float) {
+        cameraYaw = angle
+        sceneRenderer.setCamera(angle)
+    }
     fun setTableTheme(theme: Int) = sceneRenderer.setTableTheme(theme)
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
@@ -111,14 +114,16 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 else -> floatArrayOf(0.045f, 0.19f, 0.14f, 1f)
             }
             drawCube(0f,-0.105f,0f,5.0f,0.035f,3.5f,felt)
-            val snapshot=tiles.take(9)
-            val spacing=1.02f
-            val start=-(snapshot.size-1)*spacing/2f
-            snapshot.forEachIndexed { index,tile ->
-                val x=start+index*spacing
-                val z=if(index%2==0) -0.25f else 0.25f
-                val rot=if(index%2==0) 0f else 90f
-                drawDomino(x,0.005f,z,rot,tile)
+            // Four serpentine rows keep the full 28-tile chain visible on the table.
+            val snapshot = tiles.take(28)
+            snapshot.forEachIndexed { index, tile ->
+                val row = index / 7
+                val column = index % 7
+                val x = if (row % 2 == 0) -3.45f + column * 1.15f
+                        else 3.45f - column * 1.15f
+                val z = -2.10f + row * 1.40f
+                val rotation = if (row % 2 == 0) 0f else 180f
+                drawDomino(x, 0.005f, z, rotation, tile)
             }
         }
 
