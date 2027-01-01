@@ -25,6 +25,8 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     private var cameraYaw = 0f
     private var cameraPresetVersion = -1
     var onTileDropped: ((Tile, BoardEnd) -> Unit)? = null
+    var onDragStarted: (() -> Unit)? = null
+    private var dragSoundPlayed = false
     private var draggedTile: Tile? = null
     init {
         setEGLContextClientVersion(2)
@@ -49,6 +51,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 previousTouchY = event.y
                 touchStartX = event.x
                 touchStartY = event.y
+                dragSoundPlayed = false
                 draggedTile = sceneRenderer.pickHandTile(
                     event.x / width.coerceAtLeast(1).toFloat(),
                     event.y / height.coerceAtLeast(1).toFloat(),
@@ -65,9 +68,15 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                     onTileDropped?.invoke(tile, end)
                 }
                 draggedTile = null
+                dragSoundPlayed = false
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (draggedTile != null && !dragSoundPlayed &&
+                    kotlin.math.abs(event.x - touchStartX) + kotlin.math.abs(event.y - touchStartY) >= 8f) {
+                    dragSoundPlayed = true
+                    onDragStarted?.invoke()
+                }
                 if (draggedTile == null) {
                     cameraYaw = (cameraYaw + (event.x - previousTouchX) * 0.45f) % 360f
                     sceneRenderer.setCamera(cameraYaw)
