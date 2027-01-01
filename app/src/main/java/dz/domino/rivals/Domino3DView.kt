@@ -1,0 +1,180 @@
+package dz.domino.rivals
+
+import android.content.Context
+import android.opengl.GLSurfaceView
+import android.opengl.GLES20
+import android.opengl.Matrix
+import dz.domino.engine.Tile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Native OpenGL ES 2.0 tabletop renderer: lit 3D wood table, ivory domino blocks and raised pips. */
+class Domino3DView(context: Context) : GLSurfaceView(context) {
+    private val sceneRenderer = TableRenderer()
+    init {
+        setEGLContextClientVersion(2)
+        setRenderer(sceneRenderer)
+        renderMode = RENDERMODE_CONTINUOUSLY
+        preserveEGLContextOnPause = true
+    }
+    fun setTiles(tiles: List<Tile>) = sceneRenderer.setTiles(tiles)
+    fun setCamera(angle: Float) = sceneRenderer.setCamera(angle)
+
+    private class TableRenderer : Renderer {
+        @Volatile private var tiles: List<Tile> = listOf(Tile(6,6),Tile(6,3),Tile(3,1),Tile(1,5),Tile(5,5),Tile(5,2),Tile(2,0))
+        @Volatile private var cameraAngle = 0f
+        private var program = 0
+        private var mvpHandle = 0
+        private var modelHandle = 0
+        private var colorHandle = 0
+        private var lightHandle = 0
+        private val projection = FloatArray(16)
+        private val view = FloatArray(16)
+        private val model = FloatArray(16)
+        private val vp = FloatArray(16)
+        private val mvp = FloatArray(16)
+        private lateinit var cube: FloatBuffer
+        private lateinit var sphere: FloatBuffer
+        private var cubeCount = 0
+        private var sphereCount = 0
+
+        fun setTiles(value: List<Tile>) { tiles = value.toList() }
+        fun setCamera(value: Float) { cameraAngle = value }
+
+        override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+            GLES20.glClearColor(0.025f,0.055f,0.075f,1f)
+            GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+            GLES20.glEnable(GLES20.GL_CULL_FACE)
+            val vertex = """
+                uniform mat4 uMvp; uniform mat4 uModel;
+                attribute vec3 aPosition; attribute vec3 aNormal;
+                varying vec3 vNormal; varying vec3 vWorld;
+                void main(){ vec4 w=uModel*vec4(aPosition,1.0); vWorld=w.xyz;
+                  vNormal=mat3(uModel)*aNormal; gl_Position=uMvp*vec4(aPosition,1.0); }
+            """.trimIndent()
+            val fragment = """
+                precision mediump float; uniform vec4 uColor; uniform vec3 uLight;
+                varying vec3 vNormal; varying vec3 vWorld;
+                void main(){ vec3 n=normalize(vNormal); float d=max(dot(n,normalize(uLight-vWorld)),0.0);
+                  float a=0.48+0.52*d; gl_FragColor=vec4(uColor.rgb*a,uColor.a); }
+            """.trimIndent()
+            program = link(vertex,fragment)
+            mvpHandle=GLES20.glGetUniformLocation(program,"uMvp")
+            modelHandle=GLES20.glGetUniformLocation(program,"uModel")
+            colorHandle=GLES20.glGetUniformLocation(program,"uColor")
+            lightHandle=GLES20.glGetUniformLocation(program,"uLight")
+            cube=makeCube(); cubeCount=36
+            sphere=makeSphere(12,8); sphereCount=12*8*6
+        }
+
+        override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+            GLES20.glViewport(0,0,width,height)
+            Matrix.perspectiveM(projection,0,38f,width.toFloat()/height.coerceAtLeast(1),0.1f,30f)
+        }
+
+        override fun onDrawFrame(gl: GL10?) {
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+            Matrix.setLookAtM(view,0, 0f,4.8f,7.4f, 0f,0f,0f, 0f,1f,0f)
+            val rotate=FloatArray(16); Matrix.setRotateM(rotate,0,cameraAngle,0f,1f,0f)
+            Matrix.multiplyMM(view,0,view,0,rotate,0)
+            Matrix.multiplyMM(vp,0,projection,0,view,0)
+            GLES20.glUseProgram(program)
+            GLES20.glUniform3f(lightHandle,-3f,6f,4f)
+            drawCube(0f,-0.34f,0f,5.5f,0.28f,4.0f,floatArrayOf(0.22f,0.105f,0.045f,1f))
+            drawCube(0f,-0.18f,0f,5.25f,0.12f,3.75f,floatArrayOf(0.38f,0.20f,0.09f,1f))
+            drawCube(0f,-0.105f,0f,5.0f,0.035f,3.5f,floatArrayOf(0.045f,0.19f,0.14f,1f))
+            val snapshot=tiles.take(9)
+            val spacing=1.02f
+            val start=-(snapshot.size-1)*spacing/2f
+            snapshot.forEachIndexed { index,tile ->
+                val x=start+index*spacing
+                val z=if(index%2==0) -0.25f else 0.25f
+                val rot=if(index%2==0) 0f else 90f
+                drawDomino(x,-0.035f,z,rot,tile)
+            }
+        }
+
+        private fun drawDomino(x:Float,y:Float,z:Float,rotation:Float,tile:Tile) {
+            val r=FloatArray(16); Matrix.setRotateM(r,0,rotation,0f,1f,0f)
+            val t=FloatArray(16); Matrix.setIdentityM(t,0); Matrix.translateM(t,0,x,y,z)
+            Matrix.multiplyMM(model,0,t,0,r,0)
+            draw(model,floatArrayOf(0.91f,0.87f,0.76f,1f),cube,cubeCount,0.78f,0.15f,0.40f)
+            // dark center seam and two pip fields on the upper face
+            drawCubeAt(x,y+0.078f,z,rotation,0.025f,0.006f,0.34f,floatArrayOf(0.35f,0.31f,0.25f,1f))
+            val pipA=pipLayout(tile.left); val pipB=pipLayout(tile.right)
+            pipA.forEach { (px,pz)-> drawPip(x,y+0.084f,z,rotation,px-0.20f,pz) }
+            pipB.forEach { (px,pz)-> drawPip(x,y+0.084f,z,rotation,px+0.20f,pz) }
+        }
+
+        private fun pipLayout(n:Int):List<Pair<Float,Float>> {
+            val d=0.075f
+            val all=listOf(-d to -d,0f to -d,d to -d,-d to 0f,0f to 0f,d to 0f,-d to d,0f to d,d to d)
+            val ids=when(n){0-> emptyList();1->listOf(4);2->listOf(0,8);3->listOf(0,4,8);4->listOf(0,2,6,8);5->listOf(0,2,4,6,8);else->listOf(0,2,3,5,6,8)}
+            return ids.map { all[it] }
+        }
+        private fun drawPip(x:Float,y:Float,z:Float,rot:Float,dx:Float,dz:Float) {
+            val r=FloatArray(16); Matrix.setRotateM(r,0,rot,0f,1f,0f)
+            val offset=FloatArray(16); Matrix.setIdentityM(offset,0); Matrix.translateM(offset,0,x,y,z)
+            Matrix.multiplyMM(offset,0,offset,0,r,0)
+            val pos=FloatArray(4); Matrix.multiplyMV(pos,0,offset,0,floatArrayOf(dx,0f,dz,1f),0)
+            val m=FloatArray(16); Matrix.setIdentityM(m,0); Matrix.translateM(m,0,pos[0],pos[1],pos[2])
+            draw(m,floatArrayOf(0.045f,0.05f,0.055f,1f),sphere,sphereCount,0.027f,0.009f,0.027f)
+        }
+        private fun drawCubeAt(x:Float,y:Float,z:Float,rot:Float,sx:Float,sy:Float,sz:Float,c:FloatArray) {
+            val m=FloatArray(16); Matrix.setIdentityM(m,0); Matrix.translateM(m,0,x,y,z)
+            val r=FloatArray(16); Matrix.setRotateM(r,0,rot,0f,1f,0f); Matrix.multiplyMM(m,0,m,0,r,0)
+            draw(m,c,cube,cubeCount,sx,sy,sz)
+        }
+        private fun drawCube(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,c:FloatArray) {
+            val m=FloatArray(16); Matrix.setIdentityM(m,0); Matrix.translateM(m,0,x,y,z); draw(m,c,cube,cubeCount,sx,sy,sz)
+        }
+        private fun draw(base:FloatArray,color:FloatArray,mesh:FloatBuffer,count:Int,sx:Float,sy:Float,sz:Float) {
+            val scale=FloatArray(16); Matrix.setIdentityM(scale,0); Matrix.scaleM(scale,0,sx,sy,sz)
+            Matrix.multiplyMM(model,0,base,0,scale,0)
+            Matrix.multiplyMM(mvp,0,vp,0,model,0)
+            GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0)
+            GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0)
+            GLES20.glUniform4fv(colorHandle,1,color,0)
+            mesh.position(0); GLES20.glEnableVertexAttribArray(0); GLES20.glEnableVertexAttribArray(1)
+            GLES20.glVertexAttribPointer(0,3,GLES20.GL_FLOAT,false,24,mesh)
+            mesh.position(3); GLES20.glVertexAttribPointer(1,3,GLES20.GL_FLOAT,false,24,mesh)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,count)
+            GLES20.glDisableVertexAttribArray(0); GLES20.glDisableVertexAttribArray(1)
+        }
+        private fun link(v:String,f:String):Int {
+            fun shader(type:Int,src:String):Int { val s=GLES20.glCreateShader(type); GLES20.glShaderSource(s,src); GLES20.glCompileShader(s); return s }
+            val p=GLES20.glCreateProgram(); GLES20.glAttachShader(p,shader(GLES20.GL_VERTEX_SHADER,v)); GLES20.glAttachShader(p,shader(GLES20.GL_FRAGMENT_SHADER,f))
+            GLES20.glBindAttribLocation(p,0,"aPosition"); GLES20.glBindAttribLocation(p,1,"aNormal"); GLES20.glLinkProgram(p); return p
+        }
+        private fun makeCube():FloatBuffer {
+            val faces=arrayOf(
+                floatArrayOf(0f,0f,1f, -1f,-1f,1f, 1f,-1f,1f, 1f,1f,1f, -1f,1f,1f),
+                floatArrayOf(0f,0f,-1f, 1f,-1f,-1f, -1f,-1f,-1f, -1f,1f,-1f, 1f,1f,-1f),
+                floatArrayOf(1f,0f,0f, 1f,-1f,1f, 1f,-1f,-1f, 1f,1f,-1f, 1f,1f,1f),
+                floatArrayOf(-1f,0f,0f, -1f,-1f,-1f, -1f,-1f,1f, -1f,1f,1f, -1f,1f,-1f),
+                floatArrayOf(0f,1f,0f, -1f,1f,1f, 1f,1f,1f, 1f,1f,-1f, -1f,1f,-1f),
+                floatArrayOf(0f,-1f,0f, -1f,-1f,-1f, 1f,-1f,-1f, 1f,-1f,1f, -1f,-1f,1f))
+            val data=ArrayList<Float>()
+            faces.forEach { a-> val n=floatArrayOf(a[0],a[1],a[2]); val v=(3 until 15 step 3).map { floatArrayOf(a[it],a[it+1],a[it+2]) }
+                val order=listOf(0,1,2,0,2,3); order.forEach { i-> data.addAll(v[i].toList()); data.addAll(n.toList()) } }
+            return buffer(data.toFloatArray())
+        }
+        private fun makeSphere(slices:Int,stacks:Int):FloatBuffer {
+            val d=ArrayList<Float>()
+            for(i in 0 until stacks) { val lat0=(-Math.PI/2+i*Math.PI/stacks).toFloat(); val lat1=(-Math.PI/2+(i+1)*Math.PI/stacks).toFloat()
+                for(j in 0 until slices) { val lon0=(j*2*Math.PI/slices).toFloat(); val lon1=((j+1)*2*Math.PI/slices).toFloat()
+                    val pts=listOf(point(lat0,lon0),point(lat1,lon0),point(lat1,lon1),point(lat0,lon0),point(lat1,lon1),point(lat0,lon1))
+                    pts.forEach { p-> d.addAll(p.toList()); d.addAll(p.toList()) }
+                }
+            }
+            return buffer(d.toFloatArray())
+        }
+        private fun point(lat:Float,lon:Float)=floatArrayOf(cos(lat)*cos(lon),sin(lat),cos(lat)*sin(lon))
+        private fun buffer(data:FloatArray)=ByteBuffer.allocateDirect(data.size*4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(data); position(0) }
+    }
+}
