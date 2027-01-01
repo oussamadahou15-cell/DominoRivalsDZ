@@ -23,7 +23,7 @@ This document describes the current implementation on `feature/game-engine-and-a
 
 - **Cross**: no four-arm/spinner board or Cross-specific placement validator yet.
 - **Kozel**: the exact agreed local variant and its scoring/deal structure are not implemented.
-- Online matchmaking, authoritative server turns, Bluetooth/Wi-Fi Direct, reconnection and anti-cheat.
+- Bluetooth RFCOMM host/connect transport exists for paired devices, but remote seat control, game-state replication, authoritative move validation and reconnect are not wired up yet. Internet multiplayer is intentionally excluded.
 - Advanced AI with partnership coordination and hidden-hand inference.
 - Physical-device calibration of Filament hit testing, drag/drop and rendering performance.
 - Signed release build and device QA.
