@@ -122,7 +122,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 val z = 3.20
                 val rotatedX = x * cos(angle) + z * sin(angle)
                 val rotatedZ = -x * sin(angle) + z * cos(angle)
-                val relativeY = 0.018 - 7.0
+                val relativeY = 0.32 - 7.0
                 val relativeZ = rotatedZ - 10.5
                 val cameraY = relativeY * 0.83205 + relativeZ * -0.55470
                 val cameraZ = relativeY * -0.55470 + relativeZ * -0.83205
