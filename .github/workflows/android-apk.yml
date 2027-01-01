@@ -39,7 +39,7 @@ jobs:
 
       - name: Generate PBR GLB assets
         run: |
-          python -m pip install --disable-pip-version-check trimesh
+          python -m pip install --disable-pip-version-check trimesh scipy
           python tools/generate_filament_assets.py
 
       - name: Set up Gradle
