@@ -41,7 +41,7 @@ This repository is still an evolving prototype, not a finished commercial game. 
 The GLB assets are generated before Gradle builds the app:
 
 ```bash
-python -m pip install trimesh
+python -m pip install trimesh scipy
 python tools/generate_filament_assets.py
 gradle :core-engine:testDebugUnitTest
 gradle :app:assembleDebug
