@@ -26,9 +26,9 @@ private val Ivory = Color(0xFFF5F0E4)
 
 private class GameSounds {
     private val tones = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
-    fun tile() { tones.startTone(ToneGenerator.TONE_PROP_BEEP2, 75) }
-    fun pass() { tones.startTone(ToneGenerator.TONE_PROP_NACK, 110) }
-    fun blocked() { tones.startTone(ToneGenerator.TONE_PROP_ACK, 220) }
+    // Temporary callout tones only; replace with recorded Algerian Darija clips.
+    fun fait() { tones.startTone(ToneGenerator.TONE_PROP_NACK, 150) }
+    fun balaa() { tones.startTone(ToneGenerator.TONE_PROP_ACK, 280) }
     fun release() { tones.release() }
 }
 
@@ -118,7 +118,7 @@ private fun DominoApp() {
                         it.onTileSelected = { tile ->
                             if (round.currentSeat == 0 && !round.roundOver) {
                                 val updated = round.play(0, tile, selectedEnd)
-                                if (updated.chain != round.chain) sounds.tile() else sounds.pass()
+                                if (updated.chain == round.chain) sounds.fait()
                                 afterHumanMove(updated)
                             }
                         }
@@ -148,7 +148,7 @@ private fun DominoApp() {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val passed = round.pass(0)
-                    if (passed.roundOver) sounds.blocked() else sounds.pass()
+                    if (passed.roundOver) sounds.balaa() else sounds.fait()
                     round = passed
                     if (!round.roundOver) afterHumanMove(round)
                 },
