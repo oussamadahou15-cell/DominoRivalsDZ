@@ -83,7 +83,7 @@ def table_model(theme=0):
             box(f"WalnutLeg_{x}_{z}", (.32, 2.4, .32), (x, -1.38, z), WALNUT)
 
     # Four low-profile player rails with brass end caps.
-    for seat, z in enumerate((-3.34, 3.34)):
+    for seat, z in enumerate((-3.34, 3.50)):
         box(f"PlayerRack_{seat}", (2.35, .11, .20), (0, .31, z), WALNUT)
         for x in (-1.10, 1.10):
             box(f"RackBrassCap_{seat}_{x}", (.08, .07, .22), (x, .36, z), BRASS)
