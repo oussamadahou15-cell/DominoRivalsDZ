@@ -117,10 +117,18 @@ private fun DominoApp() {
                 AndroidView(factory = { context -> Domino3DView(context) },
                     update = {
                         it.setTiles(round.chain)
+                        it.setHandTiles(round.hands[0])
                         it.setTableTheme(tableTheme)
                         it.setCamera(cameraAngle.toFloat())
+                        it.onTileSelected = { tile ->
+                            if (round.currentSeat == 0 && !round.roundOver) {
+                                val updated = round.play(0, tile, selectedEnd)
+                                if (updated.chain != round.chain) sounds.tile() else sounds.pass()
+                                afterHumanMove(updated)
+                            }
+                        }
                     }, modifier = Modifier.fillMaxSize())
-                Column(Modifier.align(Alignment.BottomCenter).padding(8.dp)
+                Column(Modifier.align(Alignment.TopCenter).padding(8.dp)
                     .background(Color(0xDD071522), RoundedCornerShape(10.dp)).padding(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("الطرف الأيسر: ${round.leftEnd ?: "—"}  |  الطرف الأيمن: ${round.rightEnd ?: "—"}",
@@ -140,17 +148,7 @@ private fun DominoApp() {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 SeatLabel("أنت • اللاعب 1", round.hands[0].size, round.currentSeat == 0)
-                Text("شريكك: اللاعب 3", color = Color.LightGray, fontSize = 11.sp)
-            }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                round.hands[0].forEach { tile ->
-                    TileView(tile, round.currentSeat == 0 && !round.roundOver) {
-                        val updated = round.play(0, tile, selectedEnd)
-                        if (updated.chain != round.chain) sounds.tile() else sounds.pass()
-                        afterHumanMove(updated)
-                    }
-                }
+                Text("اضغط على حجر من يدك ثلاثية الأبعاد", color = Gold, fontSize = 10.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
