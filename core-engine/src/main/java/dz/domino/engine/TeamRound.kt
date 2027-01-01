@@ -74,15 +74,39 @@ data class TeamRound(
         return if (passes >= 4) next.finish(null, null, true) else next
     }
 
-    /** Simple deterministic opponent policy; seats 1–3 can be advanced one at a time. */
+    /**
+     * Deterministic heuristic opponent policy. It sheds high-pip tiles, rewards
+     * immediate scoring moves, and prefers moves that leave the hand flexible.
+     * This is deliberately a lightweight heuristic, not hidden-hand or online AI.
+     */
     fun playComputerTurn(): TeamRound {
         if (roundOver || currentSeat == 0) return this
         val options = legalTiles()
         if (options.isEmpty()) return pass(currentSeat)
-        val chosen = options.maxWithOrNull(compareBy<Tile> { it.pips }.thenBy { if (it.isDouble) 1 else 0 })!!
-        val ends = listOf(BoardEnd.LEFT, BoardEnd.RIGHT).filter { canPlayAt(chosen, it) }
-        val selected = ends.firstOrNull { it == BoardEnd.RIGHT } ?: ends.first()
-        return play(currentSeat, chosen, selected)
+
+        val seatHand = hands[currentSeat]
+        val candidates = options.flatMap { tile ->
+            listOf(BoardEnd.LEFT, BoardEnd.RIGHT)
+                .filter { canPlayAt(tile, it) }
+                .map { end -> tile to end }
+        }
+        val selected = candidates.maxWithOrNull(
+            compareBy<Pair<Tile, BoardEnd>> { (tile, end) ->
+                val oriented = orient(tile, end) ?: tile
+                val nextChain = if (chain.isEmpty()) listOf(oriented)
+                    else if (end == BoardEnd.LEFT) listOf(oriented) + chain else chain + oriented
+                val remaining = seatHand - tile
+                val left = nextChain.first().left
+                val right = nextChain.last().right
+                val flexible = remaining.count { it.matches(left) || it.matches(right) }
+                val leftControl = remaining.count { it.matches(left) }
+                val rightControl = remaining.count { it.matches(right) }
+                val exposedScore = scoreMove(nextChain, mode)
+                tile.pips * 4 + (if (tile.isDouble) 2 else 0) +
+                    flexible * 3 + maxOf(leftControl, rightControl) * 2 + exposedScore * 5
+            }.thenBy { it.pips }.thenBy { if (it.second == BoardEnd.RIGHT) 1 else 0 }
+        ) ?: return this
+        return play(currentSeat, selected.first, selected.second)
     }
 
     private fun canPlayAt(tile: Tile, end: BoardEnd): Boolean = when {
