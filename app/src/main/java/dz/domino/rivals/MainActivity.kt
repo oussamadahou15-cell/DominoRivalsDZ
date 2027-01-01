@@ -35,50 +35,96 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun DominoApp() {
     var mode by remember { mutableStateOf(GameMode.DRAW) }
-    var game by remember { mutableStateOf(Game.newGame(mode)) }
+    var target by remember { mutableIntStateOf(100) }
+    var round by remember { mutableStateOf(TeamRound.newRound(mode, target)) }
+    var selectedEnd by remember { mutableStateOf(BoardEnd.RIGHT) }
+
+    fun newRound() {
+        round = TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
+        selectedEnd = BoardEnd.RIGHT
+    }
+    fun afterHumanMove(updated: TeamRound) {
+        var next = updated
+        repeat(4) {
+            if (!next.roundOver && next.currentSeat != 0) next = next.playComputerTurn()
+        }
+        round = next
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Navy)) {
-        Column(Modifier.fillMaxSize().background(Navy).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("DOMINO RIVALS DZ", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-            Text("طاولة ثلاثية الأبعاد • لاعب ضد الكمبيوتر", color = Color.LightGray, fontSize = 11.sp)
-            Spacer(Modifier.height(6.dp))
-            ModePicker(mode) { mode = it; game = Game.newGame(it) }
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                ScoreLabel("الكمبيوتر", game.computerScore, game.opponent.size)
-                ScoreLabel("أنت", game.humanScore, game.hand.size)
-            }
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.weight(1f).fillMaxWidth().border(2.dp, Gold, RoundedCornerShape(18.dp))
-                .background(Color(0xFF102C25), RoundedCornerShape(18.dp)).padding(4.dp)) {
-                AndroidView(
-                    factory = { context -> Domino3DView(context) },
-                    update = { view -> view.setTiles(game.chain) },
-                    modifier = Modifier.fillMaxSize()
-                )
-                Column(Modifier.align(Alignment.BottomCenter).padding(8.dp)
-                    .background(Color(0xCC071522), RoundedCornerShape(10.dp)).padding(horizontal=12.dp, vertical=6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("طرفا اللعب: ${game.leftEnd ?: "—"}  |  ${game.rightEnd ?: "—"}", color = Gold, fontSize = 12.sp)
-                    Text(game.message, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                    if (game.isOver) Text("انتهت الجولة", color = Gold, fontWeight = FontWeight.Bold)
-                }
-            }
-            Spacer(Modifier.height(7.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { game = game.drawHuman() }, enabled = mode == GameMode.DRAW && game.currentPlayer == 0 && game.boneyard.isNotEmpty() && !game.isOver) { Text("سحب") }
-                OutlinedButton(onClick = { game = game.passHuman(); if (!game.isOver && game.currentPlayer == 1) game = game.computerTurn() }, enabled = game.currentPlayer == 0 && !game.isOver) { Text("فايت / تمرير", color = Color.White) }
-                OutlinedButton(onClick = { game = Game.newGame(mode, game.humanScore, game.computerScore) }) { Text("جولة جديدة", color = Color.White) }
-            }
-            Text("أحجارك (${game.hand.size}) — اضغط على حجر للعبه", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical=6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                game.hand.forEach { tile ->
-                    TileView(tile, true) {
-                        val updated = game.playHuman(tile)
-                        game = if (!updated.isOver && updated.currentPlayer == 1) updated.computerTurn() else updated
+        Column(Modifier.fillMaxSize().background(Navy).padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("DOMINO RIVALS DZ", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text("دومينو جزائرية • أربعة لاعبين • فريقان متقابلان", color = Color.LightGray, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                ModePicker(mode) { mode = it; round = TeamRound.newRound(mode, target) }
+                var targetOpen by remember { mutableStateOf(false) }
+                Box {
+                    TextButton(onClick = { targetOpen = true }) { Text("الهدف: $target", color = Gold) }
+                    DropdownMenu(expanded = targetOpen, onDismissRequest = { targetOpen = false }) {
+                        listOf(100, 150, 200).forEach { value ->
+                            DropdownMenuItem(text = { Text("$value نقطة") }, onClick = {
+                                targetOpen = false; target = value
+                                round = TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
+                            })
+                        }
                     }
                 }
             }
-            Text("المشهد ثلاثي الأبعاد يعمل عبر OpenGL ES 2.0", color = Color.LightGray, fontSize = 9.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SeatLabel("اللاعب 2 • خصم", round.hands[1].size, round.currentSeat == 1)
+                SeatLabel("اللاعب 3 • شريكك", round.hands[2].size, round.currentSeat == 2)
+                SeatLabel("اللاعب 4 • خصم", round.hands[3].size, round.currentSeat == 3)
+            }
+            Spacer(Modifier.height(5.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Text("فريقك: ${round.teamZeroScore}", color = Gold, fontWeight = FontWeight.Bold)
+                Text("الفريق المنافس: ${round.teamOneScore}", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().border(2.dp, Gold, RoundedCornerShape(18.dp))
+                .background(Color(0xFF102C25), RoundedCornerShape(18.dp)).padding(3.dp)) {
+                AndroidView(factory = { context -> Domino3DView(context) },
+                    update = { it.setTiles(round.chain) }, modifier = Modifier.fillMaxSize())
+                Column(Modifier.align(Alignment.BottomCenter).padding(8.dp)
+                    .background(Color(0xDD071522), RoundedCornerShape(10.dp)).padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("الطرف الأيسر: ${round.leftEnd ?: "—"}  |  الطرف الأيمن: ${round.rightEnd ?: "—"}",
+                        color = Gold, fontSize = 12.sp)
+                    Text(round.message, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    if (round.roundOver) Text(if (round.matchOver) "انتهت المباراة" else "انتهت الجولة",
+                        color = Gold, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Text("اختر جهة الوضع:", color = Color.White, fontSize = 12.sp)
+                FilterChip(selected = selectedEnd == BoardEnd.LEFT, onClick = { selectedEnd = BoardEnd.LEFT },
+                    label = { Text("يسار") })
+                FilterChip(selected = selectedEnd == BoardEnd.RIGHT, onClick = { selectedEnd = BoardEnd.RIGHT },
+                    label = { Text("يمين") })
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                SeatLabel("أنت • اللاعب 1", round.hands[0].size, round.currentSeat == 0)
+                Text("شريكك: اللاعب 3", color = Color.LightGray, fontSize = 11.sp)
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                round.hands[0].forEach { tile ->
+                    TileView(tile, round.currentSeat == 0 && !round.roundOver) {
+                        afterHumanMove(round.play(0, tile, selectedEnd))
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { round = round.pass(0); if (!round.roundOver) afterHumanMove(round) },
+                    enabled = round.currentSeat == 0 && !round.roundOver && round.legalTiles(0).isEmpty()) {
+                    Text("فايت / تمرير", color = Color.White)
+                }
+                Button(onClick = { newRound() }, enabled = round.roundOver) { Text("جولة جديدة") }
+            }
+            Text("اسحب إصبعك على الطاولة لتغيير زاوية الكاميرا • أحجار الخصوم مخفية",
+                color = Color.LightGray, fontSize = 9.sp)
         }
     }
 }
@@ -97,18 +143,18 @@ private fun ModePicker(mode: GameMode, onMode: (GameMode) -> Unit) {
 }
 
 @Composable
-private fun ScoreLabel(label: String, score: Int, tiles: Int) {
+private fun SeatLabel(label: String, count: Int, active: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = Color.White, fontWeight = FontWeight.Bold)
-        Text("النقاط: $score • الأحجار: $tiles", color = Gold, fontSize = 11.sp)
+        Text(label, color = if (active) Gold else Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+        Text("$count حجر", color = Color.LightGray, fontSize = 10.sp)
     }
 }
 
 @Composable
 private fun TileView(tile: Tile, enabled: Boolean, onClick: () -> Unit) {
-    Row(Modifier.padding(2.dp).width(64.dp).height(40.dp).background(Ivory, RoundedCornerShape(6.dp))
-        .border(1.dp, Color(0xFFB6A98C), RoundedCornerShape(6.dp))
-        .clickable(enabled=enabled, onClick=onClick).padding(3.dp),
+    Row(Modifier.padding(2.dp).width(62.dp).height(42.dp).background(Ivory, RoundedCornerShape(6.dp))
+        .border(if (enabled) 1.dp else 0.5.dp, Color(0xFFB6A98C), RoundedCornerShape(6.dp))
+        .clickable(enabled = enabled, onClick = onClick).padding(3.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
         PipFace(tile.left)
         Box(Modifier.width(1.dp).fillMaxHeight().background(Color.DarkGray))
@@ -118,5 +164,5 @@ private fun TileView(tile: Tile, enabled: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun PipFace(n: Int) {
-    Text(n.toString(), color=Color(0xFF18212A), fontWeight=FontWeight.Bold, fontSize=17.sp)
+    Text(n.toString(), color = Color(0xFF18212A), fontWeight = FontWeight.Bold, fontSize = 17.sp)
 }
