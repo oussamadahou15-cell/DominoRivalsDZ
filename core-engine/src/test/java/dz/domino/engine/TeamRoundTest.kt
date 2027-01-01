@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TeamRoundTest {
+    @Test fun customMatchTargetIsPreserved() {
+        val game = TeamRound.newRound(targetScore = 275, random = kotlin.random.Random(3))
+        assertEquals(275, game.targetScore)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsPipsOutsideDoubleSixRange() {
+        Tile(0, 7)
+    }
+
     @Test fun dealsSevenTilesToEachOfFourSeats() {
         val game = TeamRound.newRound(random = kotlin.random.Random(7))
         assertEquals(4, game.hands.size)
