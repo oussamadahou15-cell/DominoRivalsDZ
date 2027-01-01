@@ -123,7 +123,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             drawCubeAt(x,y+0.153f,z,rotation,0.025f,0.006f,0.34f,floatArrayOf(0.35f,0.31f,0.25f,1f))
             val pipA=pipLayout(tile.left); val pipB=pipLayout(tile.right)
             pipA.forEach { (px,pz)-> drawPip(x,y+0.158f,z,rotation,px-0.20f,pz) }
-            pipB.forEach { (px,pz)-> drawPip(x,y+0.084f,z,rotation,px+0.20f,pz) }
+            pipB.forEach { (px,pz)-> drawPip(x,y+0.158f,z,rotation,px+0.20f,pz) }
         }
 
         private fun pipLayout(n:Int):List<Pair<Float,Float>> {
