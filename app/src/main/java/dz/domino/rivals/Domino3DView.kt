@@ -106,7 +106,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             val angle = Math.toRadians(cameraAngle.toDouble())
             val best = hand.indices.minByOrNull { index ->
                 val x = -(hand.size - 1) * 0.58 + index * 1.16
-                val z = 3.05
+                val z = 3.20
                 val rotatedX = x * cos(angle) + z * sin(angle)
                 val rotatedZ = -x * sin(angle) + z * cos(angle)
                 val projectedX = 0.5 + rotatedX / 13.0
@@ -180,14 +180,14 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 val column = index % 6
                 val x = if (row % 2 == 0) -3.50f + column * 1.40f
                         else 3.50f - column * 1.40f
-                val z = -2.80f + row * 1.40f
+                val z = -2.40f + row * 1.20f
                 val rotation = if (row % 2 == 0) 0f else 90f
                 drawDomino(x, 0.005f, z, rotation, tile)
             }
             val hand = handTiles.take(7)
             val handStart = -(hand.size - 1) * 0.58f
             hand.forEachIndexed { index, tile ->
-                drawDomino(handStart + index * 1.16f, 0.018f, 3.05f, 0f, tile, 0.82f)
+                drawDomino(handStart + index * 1.16f, 0.018f, 3.20f, 0f, tile, 0.82f)
             }
         }
 
