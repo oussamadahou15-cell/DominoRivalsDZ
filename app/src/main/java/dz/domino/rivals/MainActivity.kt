@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.viewinterop.AndroidView
 import dz.domino.engine.*
 
@@ -35,6 +37,8 @@ class MainActivity : ComponentActivity() {
 private fun DominoApp() {
     var mode by remember { mutableStateOf(GameMode.DRAW) }
     var target by remember { mutableIntStateOf(100) }
+    var customTargetOpen by remember { mutableStateOf(false) }
+    var customTargetText by remember { mutableStateOf("100") }
     var round by remember { mutableStateOf(TeamRound.newRound(mode, target)) }
     var tableTheme by remember { mutableIntStateOf(0) }
     var cameraAngle by remember { mutableIntStateOf(0) }
@@ -156,6 +160,34 @@ private fun DominoApp() {
             Text("اسحب إصبعك على الطاولة لتغيير زاوية الكاميرا • أحجار الخصوم مخفية",
                 color = Color.LightGray, fontSize = 9.sp)
         }
+    }
+    if (customTargetOpen) {
+        AlertDialog(
+            onDismissRequest = { customTargetOpen = false },
+            title = { Text("تحديد هدف المباراة") },
+            text = {
+                OutlinedTextField(
+                    value = customTargetText,
+                    onValueChange = { value -> customTargetText = value.filter(Char::isDigit).take(5) },
+                    label = { Text("عدد النقاط") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val chosen = customTargetText.toIntOrNull()
+                    if (chosen != null && chosen > 0) {
+                        target = chosen
+                        round = TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
+                        customTargetOpen = false
+                    }
+                }) { Text("اعتماد") }
+            },
+            dismissButton = {
+                TextButton(onClick = { customTargetOpen = false }) { Text("إلغاء") }
+            }
+        )
     }
 }
 
