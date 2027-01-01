@@ -43,7 +43,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
         private var cubeCount = 0
         private var sphereCount = 0
 
-        fun setTiles(value: List<Tile>) { tiles = value.toList() }
+        fun setTiles(value: List<Tile>) { tiles = if (value.isEmpty()) listOf(Tile(6,6),Tile(6,3),Tile(3,1),Tile(1,5),Tile(5,5)) else value.toList() }
         fun setCamera(value: Float) { cameraAngle = value }
 
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -81,8 +81,8 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
             Matrix.setLookAtM(view,0, 0f,4.8f,7.4f, 0f,0f,0f, 0f,1f,0f)
             val rotate=FloatArray(16); Matrix.setRotateM(rotate,0,cameraAngle,0f,1f,0f)
-            Matrix.multiplyMM(view,0,view,0,rotate,0)
-            Matrix.multiplyMM(vp,0,projection,0,view,0)
+            val rotatedView=FloatArray(16); Matrix.multiplyMM(rotatedView,0,view,0,rotate,0)
+            Matrix.multiplyMM(vp,0,projection,0,rotatedView,0)
             GLES20.glUseProgram(program)
             GLES20.glUniform3f(lightHandle,-3f,6f,4f)
             drawCube(0f,-0.34f,0f,5.5f,0.28f,4.0f,floatArrayOf(0.22f,0.105f,0.045f,1f))
@@ -95,7 +95,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 val x=start+index*spacing
                 val z=if(index%2==0) -0.25f else 0.25f
                 val rot=if(index%2==0) 0f else 90f
-                drawDomino(x,-0.035f,z,rot,tile)
+                drawDomino(x,0.005f,z,rot,tile)
             }
         }
 
@@ -105,9 +105,9 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             Matrix.multiplyMM(model,0,t,0,r,0)
             draw(model,floatArrayOf(0.91f,0.87f,0.76f,1f),cube,cubeCount,0.78f,0.15f,0.40f)
             // dark center seam and two pip fields on the upper face
-            drawCubeAt(x,y+0.078f,z,rotation,0.025f,0.006f,0.34f,floatArrayOf(0.35f,0.31f,0.25f,1f))
+            drawCubeAt(x,y+0.153f,z,rotation,0.025f,0.006f,0.34f,floatArrayOf(0.35f,0.31f,0.25f,1f))
             val pipA=pipLayout(tile.left); val pipB=pipLayout(tile.right)
-            pipA.forEach { (px,pz)-> drawPip(x,y+0.084f,z,rotation,px-0.20f,pz) }
+            pipA.forEach { (px,pz)-> drawPip(x,y+0.158f,z,rotation,px-0.20f,pz) }
             pipB.forEach { (px,pz)-> drawPip(x,y+0.084f,z,rotation,px+0.20f,pz) }
         }
 
@@ -135,7 +135,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
         }
         private fun draw(base:FloatArray,color:FloatArray,mesh:FloatBuffer,count:Int,sx:Float,sy:Float,sz:Float) {
             val scale=FloatArray(16); Matrix.setIdentityM(scale,0); Matrix.scaleM(scale,0,sx,sy,sz)
-            Matrix.multiplyMM(model,0,base,0,scale,0)
+            val baseCopy=base.copyOf(); Matrix.multiplyMM(model,0,baseCopy,0,scale,0)
             Matrix.multiplyMM(mvp,0,vp,0,model,0)
             GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0)
             GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0)
