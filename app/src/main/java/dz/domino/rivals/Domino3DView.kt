@@ -51,7 +51,8 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 touchStartY = event.y
                 draggedTile = sceneRenderer.pickHandTile(
                     event.x / width.coerceAtLeast(1).toFloat(),
-                    event.y / height.coerceAtLeast(1).toFloat()
+                    event.y / height.coerceAtLeast(1).toFloat(),
+                    width.coerceAtLeast(1).toFloat() / height.coerceAtLeast(1).toFloat()
                 )
                 return true
             }
@@ -101,28 +102,36 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
 
         fun setTiles(value: List<Tile>) { tiles = value.toList() }
         fun setHandTiles(value: List<Tile>) { handTiles = value.toList() }
-        fun pickHandTile(screenX: Float, screenY: Float): Tile? {
+        fun pickHandTile(screenX: Float, screenY: Float, aspect: Float): Tile? {
             val hand = handTiles.take(7)
             if (hand.isEmpty()) return null
             val angle = Math.toRadians(cameraAngle.toDouble())
-            val best = hand.indices.minByOrNull { index ->
+            val tanY = kotlin.math.tan(Math.toRadians(24.0))
+            val tanX = tanY * aspect
+            fun projected(index: Int): Pair<Double, Double> {
                 val x = -(hand.size - 1) * 0.58 + index * 1.16
                 val z = 3.20
                 val rotatedX = x * cos(angle) + z * sin(angle)
                 val rotatedZ = -x * sin(angle) + z * cos(angle)
-                val projectedX = 0.5 + rotatedX / 13.0
-                val projectedY = 0.5 + rotatedZ / 10.0
-                kotlin.math.hypot(projectedX - screenX.toDouble(), projectedY - screenY.toDouble())
+                val relativeY = 0.018 - 7.0
+                val relativeZ = rotatedZ - 10.5
+                val cameraY = relativeY * 0.83205 + relativeZ * -0.55470
+                val cameraZ = relativeY * -0.55470 + relativeZ * -0.83205
+                if (cameraZ <= 0.1) return -10.0 to -10.0
+                val ndcX = rotatedX / (cameraZ * tanX)
+                val ndcY = cameraY / (cameraZ * tanY)
+                return (0.5 + ndcX * 0.5) to (0.5 - ndcY * 0.5)
+            }
+            val best = hand.indices.minByOrNull { index ->
+                val point = projected(index)
+                kotlin.math.hypot(point.first - screenX.toDouble(), point.second - screenY.toDouble())
             } ?: return null
-            val x = -(hand.size - 1) * 0.58 + best * 1.16
-            val z = 3.20
-            val rotatedX = x * cos(angle) + z * sin(angle)
-            val rotatedZ = -x * sin(angle) + z * cos(angle)
+            val point = projected(best)
             val distance = kotlin.math.hypot(
-                0.5 + rotatedX / 13.0 - screenX.toDouble(),
-                0.5 + rotatedZ / 10.0 - screenY.toDouble()
+                point.first - screenX.toDouble(),
+                point.second - screenY.toDouble()
             )
-            return if (distance < 0.16) hand[best] else null
+            return if (distance < 0.12) hand[best] else null
         }
         fun setCamera(value: Float) { cameraAngle = value }
         fun setTableTheme(value: Int) { tableTheme = value.coerceIn(0, 2) }
