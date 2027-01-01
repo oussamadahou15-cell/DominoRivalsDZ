@@ -1,0 +1,62 @@
+name: Build DominoRivalsDZ APK
+
+on:
+  push:
+    branches: [uploaded-zip-apk]
+    paths:
+      - 'DominoRivalsDZ-Final.zip'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout uploaded source archive
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract project
+        shell: bash
+        run: |
+          mkdir -p extracted
+          unzip -q DominoRivalsDZ-Final.zip -d extracted
+          echo "Archive contents:"
+          find extracted -maxdepth 4 -type f | head -100
+          SETTINGS="$(find extracted -name settings.gradle.kts -o -name settings.gradle | head -1)"
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::No Gradle settings file found in uploaded ZIP"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon assembleDebug
+          else
+            gradle --no-daemon assembleDebug
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DominoRivalsDZ-debug-apk
+          path: |
+            extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
