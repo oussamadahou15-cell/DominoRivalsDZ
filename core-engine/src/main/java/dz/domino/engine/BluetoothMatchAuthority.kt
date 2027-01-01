@@ -80,10 +80,9 @@ class BluetoothMatchAuthority(
         return current
     }
 
-    private fun TeamRound.canPlayAtForProtocol(tile: Tile, end: BoardEnd): Boolean =
-        when {
-            chain.isEmpty() -> true
-            end == BoardEnd.LEFT -> tile.matches(leftEnd ?: return false)
-            else -> tile.matches(rightEnd ?: return false)
-        }
+    private fun TeamRound.canPlayAtForProtocol(tile: Tile, end: BoardEnd): Boolean {
+        if (chain.isEmpty()) return true
+        val exposed = if (end == BoardEnd.LEFT) leftEnd else rightEnd
+        return exposed != null && tile.matches(exposed)
+    }
 }
