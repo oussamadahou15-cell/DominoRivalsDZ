@@ -57,6 +57,40 @@ class TeamRoundTest {
         assertEquals(50 + 1 + 2 + 2 + 3 + 3 + 4, result.teamZeroScore)
     }
 
+    @Test fun winningDoubleSixAwardsOneHundredBonus() {
+        val game = TeamRound(
+            mode = GameMode.BLOCK,
+            hands = listOf(listOf(Tile(6, 6)), listOf(Tile(1, 1)),
+                listOf(Tile(1, 2)), listOf(Tile(2, 2)))
+        )
+        val result = game.play(0, Tile(6, 6), BoardEnd.RIGHT)
+        assertTrue(result.roundOver)
+        assertEquals(100 + 2 + 2 + 4 + 4, result.teamZeroScore)
+    }
+
+    @Test fun passingIsRejectedWhenAPlayableTileExists() {
+        val game = TeamRound(
+            mode = GameMode.BLOCK,
+            hands = listOf(listOf(Tile(2, 4)), listOf(Tile(1, 1)),
+                listOf(Tile(3, 3)), listOf(Tile(5, 5))),
+            chain = listOf(Tile(1, 2))
+        )
+        val result = game.pass(0)
+        assertEquals(0, result.currentSeat)
+        assertEquals(0, result.consecutivePasses)
+        assertTrue(result.message.contains("قابل للعب"))
+    }
+
+    @Test fun allThreesScoresExposedEndsOnEachMove() {
+        val game = TeamRound(
+            mode = GameMode.ALL_THREES,
+            hands = listOf(listOf(Tile(2, 3)), emptyList(), emptyList(), emptyList()),
+            chain = listOf(Tile(0, 1), Tile(1, 2))
+        )
+        val result = game.play(0, Tile(2, 3), BoardEnd.RIGHT)
+        assertEquals(3, result.teamZeroScore)
+    }
+
     @Test fun allFivesScoresExposedEndsOnEachMove() {
         val game = TeamRound(
             mode = GameMode.ALL_FIVES,
