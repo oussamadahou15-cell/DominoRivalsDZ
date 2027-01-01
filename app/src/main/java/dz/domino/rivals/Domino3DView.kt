@@ -120,14 +120,14 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
         private fun drawPip(x:Float,y:Float,z:Float,rot:Float,dx:Float,dz:Float) {
             val r=FloatArray(16); Matrix.setRotateM(r,0,rot,0f,1f,0f)
             val offset=FloatArray(16); Matrix.setIdentityM(offset,0); Matrix.translateM(offset,0,x,y,z)
-            Matrix.multiplyMM(offset,0,offset,0,r,0)
+            val translated=offset.copyOf(); Matrix.multiplyMM(offset,0,translated,0,r,0)
             val pos=FloatArray(4); Matrix.multiplyMV(pos,0,offset,0,floatArrayOf(dx,0f,dz,1f),0)
             val m=FloatArray(16); Matrix.setIdentityM(m,0); Matrix.translateM(m,0,pos[0],pos[1],pos[2])
             draw(m,floatArrayOf(0.045f,0.05f,0.055f,1f),sphere,sphereCount,0.027f,0.009f,0.027f)
         }
         private fun drawCubeAt(x:Float,y:Float,z:Float,rot:Float,sx:Float,sy:Float,sz:Float,c:FloatArray) {
             val m=FloatArray(16); Matrix.setIdentityM(m,0); Matrix.translateM(m,0,x,y,z)
-            val r=FloatArray(16); Matrix.setRotateM(r,0,rot,0f,1f,0f); Matrix.multiplyMM(m,0,m,0,r,0)
+            val r=FloatArray(16); Matrix.setRotateM(r,0,rot,0f,1f,0f); val translated=m.copyOf(); Matrix.multiplyMM(m,0,translated,0,r,0)
             draw(m,c,cube,cubeCount,sx,sy,sz)
         }
         private fun drawCube(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,c:FloatArray) {
