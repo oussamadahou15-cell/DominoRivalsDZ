@@ -160,8 +160,7 @@ private fun DominoApp() {
             Text("اسحب إصبعك على الطاولة لتغيير زاوية الكاميرا • أحجار الخصوم مخفية",
                 color = Color.LightGray, fontSize = 9.sp)
         }
-    }
-    if (customTargetOpen) {
+        if (customTargetOpen) {
         AlertDialog(
             onDismissRequest = { customTargetOpen = false },
             title = { Text("تحديد هدف المباراة") },
@@ -188,6 +187,7 @@ private fun DominoApp() {
                 TextButton(onClick = { customTargetOpen = false }) { Text("إلغاء") }
             }
         )
+        }
     }
 }
 
