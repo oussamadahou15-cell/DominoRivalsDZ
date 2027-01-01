@@ -11,6 +11,8 @@ Work is being done on `feature/game-engine-and-apk`. The `main` branch is intent
 - Double-Six set and four seats, seven tiles per seat.
 - Partnership model: seats 1 and 3 are teammates; seats 2 and 4 are the opposing team.
 - Turn validation, legal end matching, left/right placement and hidden opponent hands in the UI.
+- Heuristic computer moves that balance pip shedding, immediate scoring and follow-up mobility.
+- Synthesized «جر» scrape and double-tap «قرقبة» placement effects.
 - Pass handling and blocked-round detection after four consecutive passes.
 - Team score tracking and configurable 100 / 150 / 200 point match targets.
 - 0-0 finish bonus (+50) and 6-6 finish bonus (+100).
@@ -25,8 +27,8 @@ This is an active prototype, not a finished commercial game. The following must 
 - The special local rules «قرقبة» and any variant-specific «بلعة» details need their exact agreed definitions before they can be encoded safely.
 - The current renderer uses procedural geometry, not production GLB/Filament assets, realistic physics or full placement animations.
 - Online matchmaking, Bluetooth/Wi-Fi multiplayer, reconnect handling and secure authoritative networking are not implemented.
-- AI is a basic legal-move policy, not a strategic partnership AI.
-- Sound effects, selectable table themes and a complete camera-settings screen remain to be added.
+- AI is a lightweight heuristic, not full partnership strategy or hidden-hand inference.
+- Authentic recorded Algerian sound effects and physical-device audio calibration remain outstanding.
 - Device testing and a successful CI build are required before calling the APK release-ready.
 
 ## Build
