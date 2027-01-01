@@ -17,7 +17,7 @@ Active work is on `feature/game-engine-and-apk`. The `main` branch is intentiona
 - Seven tiles per seat, legal left/right matching, turn validation and hidden opponent tile values in the renderer.
 - Local human-versus-three-computer turn loop with a lightweight heuristic opponent.
 - Blocked-round detection after four consecutive passes, lower-pip team wins, tied block is replayed.
-- Configurable 100 / 150 / 200 point match target.
+- Configurable 100 / 150 / 200 or custom point match target.
 - Finish bonuses: double-zero +50 and double-six +100.
 - All Fives and All Threes exposed-end scoring.
 - Synthesized «جر» friction Foley and two-hit «قرقبة» tabletop Foley, plus «فايت» and «بلعة» tones.
