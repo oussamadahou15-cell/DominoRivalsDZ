@@ -2,6 +2,7 @@ package dz.domino.rivals
 
 import android.content.Context
 import android.opengl.GLSurfaceView
+import android.view.MotionEvent
 import android.opengl.GLES20
 import android.opengl.Matrix
 import dz.domino.engine.Tile
@@ -16,6 +17,8 @@ import kotlin.math.sin
 /** Native OpenGL ES 2.0 tabletop renderer: lit 3D wood table, ivory domino blocks and raised pips. */
 class Domino3DView(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = TableRenderer()
+    private var previousTouchX = 0f
+    private var cameraYaw = 0f
     init {
         setEGLContextClientVersion(2)
         setRenderer(sceneRenderer)
@@ -24,6 +27,18 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     }
     fun setTiles(tiles: List<Tile>) = sceneRenderer.setTiles(tiles)
     fun setCamera(angle: Float) = sceneRenderer.setCamera(angle)
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { previousTouchX = event.x; return true }
+            MotionEvent.ACTION_MOVE -> {
+                cameraYaw = (cameraYaw + (event.x - previousTouchX) * 0.45f) % 360f
+                previousTouchX = event.x
+                sceneRenderer.setCamera(cameraYaw)
+                return true
+            }
+        }
+        return true
+    }
 
     private class TableRenderer : Renderer {
         @Volatile private var tiles: List<Tile> = listOf(Tile(6,6),Tile(6,3),Tile(3,1),Tile(1,5),Tile(5,5),Tile(5,2),Tile(2,0))
