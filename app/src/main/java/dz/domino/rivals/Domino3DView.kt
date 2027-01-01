@@ -22,6 +22,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     private var touchStartX = 0f
     private var touchStartY = 0f
     private var cameraYaw = 0f
+    private var cameraPreset = 0f
     var onTileSelected: ((Tile) -> Unit)? = null
     init {
         setEGLContextClientVersion(2)
@@ -32,8 +33,11 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     fun setTiles(tiles: List<Tile>) = sceneRenderer.setTiles(tiles)
     fun setHandTiles(tiles: List<Tile>) = sceneRenderer.setHandTiles(tiles)
     fun setCamera(angle: Float) {
-        cameraYaw = angle
-        sceneRenderer.setCamera(angle)
+        if (angle != cameraPreset) {
+            cameraPreset = angle
+            cameraYaw = angle
+            sceneRenderer.setCamera(angle)
+        }
     }
     fun setTableTheme(theme: Int) = sceneRenderer.setTableTheme(theme)
     override fun onTouchEvent(event: MotionEvent): Boolean {
