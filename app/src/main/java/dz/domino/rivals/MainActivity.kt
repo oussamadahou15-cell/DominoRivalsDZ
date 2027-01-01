@@ -57,7 +57,8 @@ private fun DominoApp() {
     DisposableEffect(Unit) { onDispose { sounds.release() } }
 
     fun newRound() {
-        round = TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
+        round = if (round.matchOver) TeamRound.newRound(mode, target)
+        else TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
         selectedEnd = BoardEnd.RIGHT
     }
     fun afterHumanMove(updated: TeamRound) {
@@ -145,8 +146,9 @@ private fun DominoApp() {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 round.hands[0].forEach { tile ->
                     TileView(tile, round.currentSeat == 0 && !round.roundOver) {
-                        sounds.tile()
-                        afterHumanMove(round.play(0, tile, selectedEnd))
+                        val updated = round.play(0, tile, selectedEnd)
+                        if (updated.chain != round.chain) sounds.tile() else sounds.pass()
+                        afterHumanMove(updated)
                     }
                 }
             }
@@ -160,7 +162,9 @@ private fun DominoApp() {
                     enabled = round.currentSeat == 0 && !round.roundOver && round.legalTiles(0).isEmpty()) {
                     Text("فايت / تمرير", color = Color.White)
                 }
-                Button(onClick = { newRound() }, enabled = round.roundOver) { Text("جولة جديدة") }
+                Button(onClick = { newRound() }, enabled = round.roundOver) {
+                    Text(if (round.matchOver) "مباراة جديدة" else "جولة جديدة")
+                }
             }
             Text("اسحب إصبعك على الطاولة لتغيير زاوية الكاميرا • أحجار الخصوم مخفية",
                 color = Color.LightGray, fontSize = 9.sp)
