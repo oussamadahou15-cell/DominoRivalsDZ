@@ -27,6 +27,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     }
     fun setTiles(tiles: List<Tile>) = sceneRenderer.setTiles(tiles)
     fun setCamera(angle: Float) = sceneRenderer.setCamera(angle)
+    fun setTableTheme(theme: Int) = sceneRenderer.setTableTheme(theme)
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> { previousTouchX = event.x; return true }
@@ -43,6 +44,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     private class TableRenderer : Renderer {
         @Volatile private var tiles: List<Tile> = listOf(Tile(6,6),Tile(6,3),Tile(3,1),Tile(1,5),Tile(5,5),Tile(5,2),Tile(2,0))
         @Volatile private var cameraAngle = 0f
+        @Volatile private var tableTheme = 0
         private var program = 0
         private var mvpHandle = 0
         private var modelHandle = 0
@@ -60,6 +62,7 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
 
         fun setTiles(value: List<Tile>) { tiles = if (value.isEmpty()) listOf(Tile(6,6),Tile(6,3),Tile(3,1),Tile(1,5),Tile(5,5)) else value.toList() }
         fun setCamera(value: Float) { cameraAngle = value }
+        fun setTableTheme(value: Int) { tableTheme = value.coerceIn(0, 2) }
 
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
             GLES20.glClearColor(0.025f,0.055f,0.075f,1f)
@@ -102,7 +105,12 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             GLES20.glUniform3f(lightHandle,-3f,6f,4f)
             drawCube(0f,-0.34f,0f,5.5f,0.28f,4.0f,floatArrayOf(0.22f,0.105f,0.045f,1f))
             drawCube(0f,-0.18f,0f,5.25f,0.12f,3.75f,floatArrayOf(0.38f,0.20f,0.09f,1f))
-            drawCube(0f,-0.105f,0f,5.0f,0.035f,3.5f,floatArrayOf(0.045f,0.19f,0.14f,1f))
+            val felt = when (tableTheme) {
+                1 -> floatArrayOf(0.035f, 0.105f, 0.25f, 1f)
+                2 -> floatArrayOf(0.16f, 0.055f, 0.065f, 1f)
+                else -> floatArrayOf(0.045f, 0.19f, 0.14f, 1f)
+            }
+            drawCube(0f,-0.105f,0f,5.0f,0.035f,3.5f,felt)
             val snapshot=tiles.take(9)
             val spacing=1.02f
             val start=-(snapshot.size-1)*spacing/2f
