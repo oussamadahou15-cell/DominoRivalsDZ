@@ -94,8 +94,32 @@ private fun DominoApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Navy)) {
         Column(Modifier.fillMaxSize().background(Navy).padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("DOMINO RIVALS DZ", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-            Text("دومينو جزائرية • أربعة لاعبين • فريقان متقابلان", color = Color.LightGray, fontSize = 11.sp)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF10243B)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFB88B3B))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("DOMINO RIVALS DZ", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                        Text("دومينو جزائرية • أربعة لاعبين • فريقان متقابلان",
+                            color = Color(0xFFB9C7D8), fontSize = 10.sp)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFF0A342D),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF39C99A))
+                    ) {
+                        Text("●  LIVE TABLE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                            color = Color(0xFF72E0B8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -143,6 +167,11 @@ private fun DominoApp() {
                                 round = TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
                             })
                         }
+                        DropdownMenuItem(text = { Text("هدف مخصص…") }, onClick = {
+                            targetOpen = false
+                            customTargetText = target.toString()
+                            customTargetOpen = true
+                        })
                     }
                 }
             }
@@ -152,9 +181,9 @@ private fun DominoApp() {
                 SeatLabel("اللاعب 4 • خصم", round.hands[3].size, round.currentSeat == 3)
             }
             Spacer(Modifier.height(5.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Text("فريقك: ${round.teamZeroScore}", color = Gold, fontWeight = FontWeight.Bold)
-                Text("الفريق المنافس: ${round.teamOneScore}", color = Color.White, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScorePanel("فريقك", round.teamZeroScore, true, Modifier.weight(1f))
+                ScorePanel("الفريق المنافس", round.teamOneScore, false, Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
@@ -295,10 +324,43 @@ private fun ThemePicker(theme: Int, onTheme: (Int) -> Unit) {
 }
 
 @Composable
+private fun ScorePanel(label: String, score: Int, highlighted: Boolean, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(13.dp),
+        color = if (highlighted) Color(0xFF173B38) else Color(0xFF17283D),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, if (highlighted) Color(0xFF3BAE8C) else Color(0xFF43546B)
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(label, color = Color(0xFFD5DFEA), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text("$score", color = Gold, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@Composable
 private fun SeatLabel(label: String, count: Int, active: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = if (active) Gold else Color.White, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-        Text("$count حجر", color = Color.LightGray, fontSize = 10.sp)
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) Color(0xFF253A4C) else Color(0xFF101F31),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp, if (active) Gold else Color(0xFF33475D)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(label, color = if (active) Gold else Color(0xFFE2E8F0),
+                fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1)
+            Text("$count حجر", color = Color(0xFF9FB0C2), fontSize = 9.sp)
+        }
     }
 }
 
