@@ -99,8 +99,18 @@ private fun DominoApp() {
             }
             Box(Modifier.weight(1f).fillMaxWidth().border(2.dp, Gold, RoundedCornerShape(18.dp))
                 .background(Color(0xFF102C25), RoundedCornerShape(18.dp)).padding(3.dp)) {
+                FilamentDominoScene(
+                    chain = round.chain,
+                    hand = round.hands[0],
+                    tableTheme = tableTheme,
+                    cameraAngle = cameraAngle,
+                    modifier = Modifier.fillMaxSize()
+                )
+                // Invisible native touch layer keeps the existing tested drag/pick logic.
+                // All visible geometry is rendered by Filament above it.
                 AndroidView(factory = { context -> Domino3DView(context) },
                     update = {
+                        it.alpha = 0f
                         it.setTiles(round.chain)
                         it.setHandTiles(round.hands[0])
                         it.setTableTheme(tableTheme)
