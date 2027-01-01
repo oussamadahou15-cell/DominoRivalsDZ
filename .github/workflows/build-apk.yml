@@ -3,9 +3,6 @@ name: Build DominoRivalsDZ APK
 on:
   push:
     branches: [uploaded-zip-apk]
-    paths:
-      - 'DominoRivalsDZ-Final.zip'
-      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
