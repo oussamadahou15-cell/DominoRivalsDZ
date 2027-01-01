@@ -21,7 +21,7 @@ Active work is on `feature/game-engine-and-apk`. The `main` branch is intentiona
 - Finish bonuses: double-zero +50 and double-six +100.
 - All Fives and All Threes exposed-end scoring.
 - Synthesized «جر» friction Foley and two-hit «قرقبة» tabletop Foley, plus «فايت» and «بلعة» tones.
-- GitHub Actions builds a debug APK and runs core-engine unit tests.
+- Classic Bluetooth RFCOMM host/connect transport for already-paired Android devices (no internet transport or discovery). The transport currently exposes newline-delimited messages; turn ownership, state replication and remote move validation are not yet wired into the game UI, so this is not yet a playable Bluetooth multiplayer mode.\n- GitHub Actions builds a debug APK and runs core-engine unit tests.
 
 ## Honest limitations / remaining work
 
@@ -31,7 +31,7 @@ This repository is still an evolving prototype, not a finished commercial game. 
 - Kozel's exact variant-specific rules and scoring are not implemented; the menu keeps it disabled.
 - The current chain renderer is a compact serpentine display, not a physically simulated domino chain.
 - Drag/drop hit testing still uses a legacy transparent touch layer; its coordinate mapping must be calibrated against Filament on real phones.
-- Online multiplayer, Bluetooth/Wi-Fi Direct, matchmaking, authoritative server turns and reconnect support are not implemented.
+- Bluetooth gameplay integration: authoritative host state, remote seat control, move validation, reconnect and resynchronization are not implemented. Internet multiplayer is intentionally out of scope.
 - The AI is a local heuristic, not advanced partnership strategy or hidden-hand inference.
 - Sound effects are synthesized locally, not authentic recorded Foley.
 - No signed release APK or physical-device QA has been completed.
