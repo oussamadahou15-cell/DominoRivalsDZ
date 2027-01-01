@@ -1,8 +1,6 @@
 package dz.domino.rivals
 
 import android.os.Bundle
-import android.media.AudioManager
-import android.media.ToneGenerator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -24,13 +22,7 @@ private val Navy = Color(0xFF071522)
 private val Gold = Color(0xFFE6C477)
 private val Ivory = Color(0xFFF5F0E4)
 
-private class GameSounds {
-    private val tones = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
-    // Temporary callout tones only; replace with recorded Algerian Darija clips.
-    fun fait() { tones.startTone(ToneGenerator.TONE_PROP_NACK, 150) }
-    fun balaa() { tones.startTone(ToneGenerator.TONE_PROP_ACK, 280) }
-    fun release() { tones.release() }
-}
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +39,7 @@ private fun DominoApp() {
     var tableTheme by remember { mutableIntStateOf(0) }
     var cameraAngle by remember { mutableIntStateOf(0) }
     var cameraPresetVersion by remember { mutableIntStateOf(0) }
-    val sounds = remember { GameSounds() }
+    val sounds = remember { TableSoundEffects() }
     DisposableEffect(Unit) { onDispose { sounds.release() } }
 
     fun newRound() {
@@ -113,9 +105,11 @@ private fun DominoApp() {
                         it.setHandTiles(round.hands[0])
                         it.setTableTheme(tableTheme)
                         it.setCameraPreset(cameraAngle.toFloat(), cameraPresetVersion)
+                        it.onDragStarted = { sounds.drag() }
                         it.onTileDropped = { tile, end ->
                             if (round.currentSeat == 0 && !round.roundOver) {
                                 val updated = round.play(0, tile, end)
+                                if (updated.chain != round.chain) sounds.qarqaba()
                                 afterHumanMove(updated)
                             }
                         }
