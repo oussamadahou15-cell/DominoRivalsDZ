@@ -38,6 +38,8 @@ private fun DominoApp() {
     var target by remember { mutableIntStateOf(100) }
     var round by remember { mutableStateOf(TeamRound.newRound(mode, target)) }
     var selectedEnd by remember { mutableStateOf(BoardEnd.RIGHT) }
+    var tableTheme by remember { mutableIntStateOf(0) }
+    var cameraAngle by remember { mutableIntStateOf(0) }
 
     fun newRound() {
         round = TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
@@ -85,7 +87,11 @@ private fun DominoApp() {
             Box(Modifier.weight(1f).fillMaxWidth().border(2.dp, Gold, RoundedCornerShape(18.dp))
                 .background(Color(0xFF102C25), RoundedCornerShape(18.dp)).padding(3.dp)) {
                 AndroidView(factory = { context -> Domino3DView(context) },
-                    update = { it.setTiles(round.chain) }, modifier = Modifier.fillMaxSize())
+                    update = {
+                        it.setTiles(round.chain)
+                        it.setTableTheme(tableTheme)
+                        it.setCamera(cameraAngle.toFloat())
+                    }, modifier = Modifier.fillMaxSize())
                 Column(Modifier.align(Alignment.BottomCenter).padding(8.dp)
                     .background(Color(0xDD071522), RoundedCornerShape(10.dp)).padding(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -137,6 +143,24 @@ private fun ModePicker(mode: GameMode, onMode: (GameMode) -> Unit) {
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             GameMode.values().forEach { item ->
                 DropdownMenuItem(text = { Text(item.title) }, onClick = { expanded = false; onMode(item) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemePicker(theme: Int, onTheme: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) {
+            Text(listOf("أخضر", "أزرق", "خمري")[theme], color = Gold, fontSize = 11.sp)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            listOf("أخضر", "أزرق", "خمري").forEachIndexed { index, label ->
+                DropdownMenuItem(text = { Text(label) }, onClick = {
+                    expanded = false
+                    onTheme(index)
+                })
             }
         }
     }
