@@ -7,19 +7,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -214,41 +208,3 @@ private fun SeatLabel(label: String, count: Int, active: Boolean) {
     }
 }
 
-@Composable
-private fun TileView(tile: Tile, enabled: Boolean, onClick: () -> Unit) {
-    Row(Modifier.padding(2.dp).width(64.dp).height(46.dp)
-        .background(Ivory, RoundedCornerShape(7.dp))
-        .border(if (enabled) 1.5.dp else 0.5.dp, Color(0xFFB6A98C), RoundedCornerShape(7.dp))
-        .clickable(enabled = enabled, onClick = onClick).padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
-        PipFace(tile.left)
-        Box(Modifier.width(1.dp).fillMaxHeight().background(Color(0xFF8B806D)))
-        PipFace(tile.right)
-    }
-}
-
-@Composable
-private fun PipFace(n: Int) {
-    val ink = Color(0xFF18212A)
-    val positions = listOf(
-        Offset(0.22f, 0.22f), Offset(0.50f, 0.22f), Offset(0.78f, 0.22f),
-        Offset(0.22f, 0.50f), Offset(0.50f, 0.50f), Offset(0.78f, 0.50f),
-        Offset(0.22f, 0.78f), Offset(0.50f, 0.78f), Offset(0.78f, 0.78f)
-    )
-    val indices = when (n) {
-        0 -> emptyList()
-        1 -> listOf(4)
-        2 -> listOf(0, 8)
-        3 -> listOf(0, 4, 8)
-        4 -> listOf(0, 2, 6, 8)
-        5 -> listOf(0, 2, 4, 6, 8)
-        else -> listOf(0, 2, 3, 5, 6, 8)
-    }
-    Canvas(Modifier.size(width = 25.dp, height = 34.dp)) {
-        val radius = size.minDimension * 0.075f
-        indices.forEach { index ->
-            val p = positions[index]
-            drawCircle(ink, radius, Offset(size.width * p.x, size.height * p.y), style = Fill)
-        }
-    }
-}
