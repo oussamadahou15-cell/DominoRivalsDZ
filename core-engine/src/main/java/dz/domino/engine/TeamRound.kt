@@ -104,7 +104,7 @@ data class TeamRound(
                 val exposedScore = scoreMove(nextChain, mode)
                 tile.pips * 4 + (if (tile.isDouble) 2 else 0) +
                     flexible * 3 + maxOf(leftControl, rightControl) * 2 + exposedScore * 5
-            }.thenBy { it.pips }.thenBy { if (it.second == BoardEnd.RIGHT) 1 else 0 }
+            }.thenBy { it.first.pips }.thenBy { if (it.second == BoardEnd.RIGHT) 1 else 0 }
         ) ?: return this
         return play(currentSeat, selected.first, selected.second)
     }
