@@ -18,7 +18,9 @@ class TeamRoundTest {
         assertFalse(game.isTeamZero(1))
         assertFalse(game.isTeamZero(3))
         val tile = game.hands[1].first()
-        assertEquals(game, game.play(1, tile, BoardEnd.RIGHT))
+        val rejected = game.play(1, tile, BoardEnd.RIGHT)
+        assertEquals(game.hands, rejected.hands)
+        assertEquals(0, rejected.currentSeat)
     }
 
     @Test fun rejectsMismatchedTileAndAcceptsMatchingTileOnEitherEnd() {
@@ -53,6 +55,16 @@ class TeamRoundTest {
         val result = game.play(0, Tile(0, 0), BoardEnd.RIGHT)
         assertTrue(result.roundOver)
         assertEquals(50 + 1 + 2 + 2 + 3 + 3 + 4, result.teamZeroScore)
+    }
+
+    @Test fun allFivesScoresExposedEndsOnEachMove() {
+        val game = TeamRound(
+            mode = GameMode.ALL_FIVES,
+            hands = listOf(listOf(Tile(3, 4)), emptyList(), emptyList(), emptyList()),
+            chain = listOf(Tile(1, 2), Tile(2, 3))
+        )
+        val result = game.play(0, Tile(3, 4), BoardEnd.RIGHT)
+        assertEquals(5, result.teamZeroScore)
     }
 
     @Test fun configurableTargetEndsMatch() {
