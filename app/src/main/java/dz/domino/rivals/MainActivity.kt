@@ -116,7 +116,6 @@ private fun DominoApp() {
                         it.onTileDropped = { tile, end ->
                             if (round.currentSeat == 0 && !round.roundOver) {
                                 val updated = round.play(0, tile, end)
-                                if (updated.chain == round.chain) sounds.fait()
                                 afterHumanMove(updated)
                             }
                         }
