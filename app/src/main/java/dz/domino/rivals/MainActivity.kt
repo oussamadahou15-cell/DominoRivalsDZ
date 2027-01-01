@@ -1,11 +1,14 @@
 package dz.domino.rivals
 
 import android.os.Bundle
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +29,14 @@ import dz.domino.engine.*
 private val Navy = Color(0xFF071522)
 private val Gold = Color(0xFFE6C477)
 private val Ivory = Color(0xFFF5F0E4)
+
+private class GameSounds {
+    private val tones = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+    fun tile() { tones.startTone(ToneGenerator.TONE_PROP_BEEP2, 75) }
+    fun pass() { tones.startTone(ToneGenerator.TONE_PROP_NACK, 110) }
+    fun blocked() { tones.startTone(ToneGenerator.TONE_PROP_ACK, 220) }
+    fun release() { tones.release() }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +53,8 @@ private fun DominoApp() {
     var selectedEnd by remember { mutableStateOf(BoardEnd.RIGHT) }
     var tableTheme by remember { mutableIntStateOf(0) }
     var cameraAngle by remember { mutableIntStateOf(0) }
+    val sounds = remember { GameSounds() }
+    DisposableEffect(Unit) { onDispose { sounds.release() } }
 
     fun newRound() {
         round = TeamRound.newRound(mode, target, round.teamZeroScore, round.teamOneScore)
@@ -84,6 +99,18 @@ private fun DominoApp() {
                 Text("فريقك: ${round.teamZeroScore}", color = Gold, fontWeight = FontWeight.Bold)
                 Text("الفريق المنافس: ${round.teamOneScore}", color = Color.White, fontWeight = FontWeight.Bold)
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                ThemePicker(tableTheme) { tableTheme = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                    listOf(0, 30, 60, 90).forEach { angle ->
+                        TextButton(onClick = { cameraAngle = angle }) {
+                            Text("${angle}°", color = if (cameraAngle == angle) Gold else Color.LightGray,
+                                fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
             Box(Modifier.weight(1f).fillMaxWidth().border(2.dp, Gold, RoundedCornerShape(18.dp))
                 .background(Color(0xFF102C25), RoundedCornerShape(18.dp)).padding(3.dp)) {
                 AndroidView(factory = { context -> Domino3DView(context) },
@@ -118,12 +145,18 @@ private fun DominoApp() {
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 round.hands[0].forEach { tile ->
                     TileView(tile, round.currentSeat == 0 && !round.roundOver) {
+                        sounds.tile()
                         afterHumanMove(round.play(0, tile, selectedEnd))
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { round = round.pass(0); if (!round.roundOver) afterHumanMove(round) },
+                OutlinedButton(onClick = {
+                    val passed = round.pass(0)
+                    if (passed.roundOver) sounds.blocked() else sounds.pass()
+                    round = passed
+                    if (!round.roundOver) afterHumanMove(round)
+                },
                     enabled = round.currentSeat == 0 && !round.roundOver && round.legalTiles(0).isEmpty()) {
                     Text("فايت / تمرير", color = Color.White)
                 }
@@ -181,17 +214,39 @@ private fun SeatLabel(label: String, count: Int, active: Boolean) {
 
 @Composable
 private fun TileView(tile: Tile, enabled: Boolean, onClick: () -> Unit) {
-    Row(Modifier.padding(2.dp).width(62.dp).height(42.dp).background(Ivory, RoundedCornerShape(6.dp))
-        .border(if (enabled) 1.dp else 0.5.dp, Color(0xFFB6A98C), RoundedCornerShape(6.dp))
-        .clickable(enabled = enabled, onClick = onClick).padding(3.dp),
+    Row(Modifier.padding(2.dp).width(64.dp).height(46.dp)
+        .background(Ivory, RoundedCornerShape(7.dp))
+        .border(if (enabled) 1.5.dp else 0.5.dp, Color(0xFFB6A98C), RoundedCornerShape(7.dp))
+        .clickable(enabled = enabled, onClick = onClick).padding(4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
         PipFace(tile.left)
-        Box(Modifier.width(1.dp).fillMaxHeight().background(Color.DarkGray))
+        Box(Modifier.width(1.dp).fillMaxHeight().background(Color(0xFF8B806D)))
         PipFace(tile.right)
     }
 }
 
 @Composable
 private fun PipFace(n: Int) {
-    Text(n.toString(), color = Color(0xFF18212A), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+    val ink = Color(0xFF18212A)
+    val positions = listOf(
+        Offset(0.22f, 0.22f), Offset(0.50f, 0.22f), Offset(0.78f, 0.22f),
+        Offset(0.22f, 0.50f), Offset(0.50f, 0.50f), Offset(0.78f, 0.50f),
+        Offset(0.22f, 0.78f), Offset(0.50f, 0.78f), Offset(0.78f, 0.78f)
+    )
+    val indices = when (n) {
+        0 -> emptyList()
+        1 -> listOf(4)
+        2 -> listOf(0, 8)
+        3 -> listOf(0, 4, 8)
+        4 -> listOf(0, 2, 6, 8)
+        5 -> listOf(0, 2, 4, 6, 8)
+        else -> listOf(0, 2, 3, 5, 6, 8)
+    }
+    Canvas(Modifier.size(width = 25.dp, height = 34.dp)) {
+        val radius = size.minDimension * 0.075f
+        indices.forEach { index ->
+            val p = positions[index]
+            drawCircle(ink, radius, Offset(size.width * p.x, size.height * p.y), style = Fill)
+        }
+    }
 }
