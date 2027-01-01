@@ -8,6 +8,9 @@ enum class GameMode(val title: String, val target: Int) {
 }
 
 data class Tile(val left: Int, val right: Int) {
+    init {
+        require(left in 0..6 && right in 0..6) { "Double-Six tile values must be between 0 and 6" }
+    }
     val pips: Int get() = left + right
     val isDouble: Boolean get() = left == right
     fun matches(value: Int): Boolean = left == value || right == value
