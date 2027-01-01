@@ -47,6 +47,7 @@ private fun DominoApp() {
     var selectedEnd by remember { mutableStateOf(BoardEnd.RIGHT) }
     var tableTheme by remember { mutableIntStateOf(0) }
     var cameraAngle by remember { mutableIntStateOf(0) }
+    var cameraPresetVersion by remember { mutableIntStateOf(0) }
     val sounds = remember { GameSounds() }
     DisposableEffect(Unit) { onDispose { sounds.release() } }
 
@@ -99,7 +100,7 @@ private fun DominoApp() {
                 ThemePicker(tableTheme) { tableTheme = it }
                 Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                     listOf(0, 30, 60, 90).forEach { angle ->
-                        TextButton(onClick = { cameraAngle = angle }) {
+                        TextButton(onClick = { cameraAngle = angle; cameraPresetVersion++ }) {
                             Text("${angle}°", color = if (cameraAngle == angle) Gold else Color.LightGray,
                                 fontSize = 10.sp)
                         }
@@ -113,7 +114,7 @@ private fun DominoApp() {
                         it.setTiles(round.chain)
                         it.setHandTiles(round.hands[0])
                         it.setTableTheme(tableTheme)
-                        it.setCamera(cameraAngle.toFloat())
+                        it.setCameraPreset(cameraAngle.toFloat(), cameraPresetVersion)
                         it.onTileSelected = { tile ->
                             if (round.currentSeat == 0 && !round.roundOver) {
                                 val updated = round.play(0, tile, selectedEnd)
