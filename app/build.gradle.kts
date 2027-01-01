@@ -20,7 +20,6 @@ android {
     }
     buildFeatures { compose = true }
 }
-kotlinOptions { jvmTarget = "17" }
 dependencies {
     implementation(project(":core-engine"))
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
