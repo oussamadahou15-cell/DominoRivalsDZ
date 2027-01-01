@@ -27,10 +27,10 @@ This file describes the current implementation on `feature/game-engine-and-apk`.
 
 ## Current visual/audio additions
 - OpenGL ES 2.0 procedural 3D tabletop and domino geometry.
-- Up to 28 chain tiles arranged in four serpentine rows so the board does not silently truncate after nine tiles.
-- The player's seven hand tiles are also rendered as 3D domino pieces and can be tapped on the tabletop.
+- Up to 28 chain tiles arranged in five serpentine rows so the board does not silently truncate after nine tiles.
+- The player's seven hand tiles are rendered as smaller 3D domino pieces and can be dragged to the left or right end of the chain.
 - Green, blue and burgundy felt themes; camera angle presets and touch rotation.
-- Basic placement/pass/blocked feedback tones; these are temporary tones, not the requested human Algerian Darija recordings.
+- Temporary callout tones for «فايت» and «بلعة» only; these are not the requested human Algerian Darija recordings. «جر» and «قرقبة» still need their trigger conditions and recorded voice clips.
 
 ## Verification
 GitHub Actions must pass both `:core-engine:testDebugUnitTest` and `:app:assembleDebug` before an APK can be considered buildable. A successful CI artifact still needs installation and play testing on a physical Android device.
