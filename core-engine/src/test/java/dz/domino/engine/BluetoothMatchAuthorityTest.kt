@@ -9,7 +9,7 @@ class BluetoothMatchAuthorityTest {
             mode = GameMode.BLOCK,
             hands = listOf(
                 listOf(Tile(1, 3)), listOf(Tile(4, 5)),
-                listOf(Tile(2, 4)), listOf(Tile(0, 6))
+                listOf(Tile(2, 4), Tile(0, 0)), listOf(Tile(0, 6), Tile(5, 5))
             ),
             chain = listOf(Tile(1, 2)),
             currentSeat = 2
@@ -54,8 +54,8 @@ class BluetoothMatchAuthorityTest {
     @Test fun hostMoveAdvancesComputerAndCreatesRemoteTurnSnapshot() {
         val round = TeamRound(
             mode = GameMode.BLOCK,
-            hands = listOf(listOf(Tile(1, 2)), listOf(Tile(2, 3)),
-                listOf(Tile(3, 4)), listOf(Tile(4, 5)))
+            hands = listOf(listOf(Tile(1, 2), Tile(0, 0)), listOf(Tile(2, 3), Tile(5, 5)),
+                listOf(Tile(3, 4), Tile(0, 6)), listOf(Tile(4, 5), Tile(1, 1)))
         )
         val authority = BluetoothMatchAuthority(round)
         val response = authority.hostPlay(Tile(1, 2), BoardEnd.RIGHT)
