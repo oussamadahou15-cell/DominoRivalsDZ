@@ -25,6 +25,7 @@ data class TeamRound(
 ) {
     init {
         require(hands.size == 4) { "A partnership round needs exactly four hands" }
+        require(currentSeat in 0..3) { "Current seat must be between 0 and 3" }
         require(hands.all { it.all { tile -> tile.left in 0..6 && tile.right in 0..6 } })
         require(targetScore > 0)
     }
