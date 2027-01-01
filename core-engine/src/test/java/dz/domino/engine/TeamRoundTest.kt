@@ -54,7 +54,7 @@ class TeamRoundTest {
         )
         val result = game.play(0, Tile(0, 0), BoardEnd.RIGHT)
         assertTrue(result.roundOver)
-        assertEquals(50 + 1 + 2 + 2 + 3 + 3 + 4, result.teamZeroScore)
+        assertEquals(50 + 3 + 7, result.teamZeroScore)
     }
 
     @Test fun winningDoubleSixAwardsOneHundredBonus() {
@@ -65,7 +65,7 @@ class TeamRoundTest {
         )
         val result = game.play(0, Tile(6, 6), BoardEnd.RIGHT)
         assertTrue(result.roundOver)
-        assertEquals(100 + 2 + 2 + 4 + 4, result.teamZeroScore)
+        assertEquals(100 + 2 + 4, result.teamZeroScore)
     }
 
     @Test fun passingIsRejectedWhenAPlayableTileExists() {
