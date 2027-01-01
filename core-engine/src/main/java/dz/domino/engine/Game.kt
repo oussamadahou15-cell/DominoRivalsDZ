@@ -3,8 +3,8 @@ package dz.domino.engine
 import kotlin.random.Random
 
 enum class GameMode(val title: String, val target: Int) {
-    DRAW("Draw", 100), BLOCK("Block", 100), ALL_FIVES("All Fives", 100),
-    ALL_THREES("All Threes", 100), CROSS("Cross", 100), KOZEL("Kozel", 101)
+    DRAW("سحب", 100), BLOCK("بلوك", 100), ALL_FIVES("الخمسة", 100),
+    ALL_THREES("الثلاثة", 100), CROSS("كروس", 100), KOZEL("كوزيل", 101)
 }
 
 data class Tile(val left: Int, val right: Int) {
