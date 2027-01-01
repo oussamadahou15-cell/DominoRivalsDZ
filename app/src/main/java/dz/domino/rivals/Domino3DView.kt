@@ -19,6 +19,8 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = TableRenderer()
     private var previousTouchX = 0f
     private var previousTouchY = 0f
+    private var touchStartX = 0f
+    private var touchStartY = 0f
     private var cameraYaw = 0f
     var onTileSelected: ((Tile) -> Unit)? = null
     init {
@@ -39,11 +41,13 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_DOWN -> {
                 previousTouchX = event.x
                 previousTouchY = event.y
+                touchStartX = event.x
+                touchStartY = event.y
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                val moved = kotlin.math.abs(event.x - previousTouchX) +
-                    kotlin.math.abs(event.y - previousTouchY)
+                val moved = kotlin.math.abs(event.x - touchStartX) +
+                    kotlin.math.abs(event.y - touchStartY)
                 if (moved < 22f) {
                     sceneRenderer.pickHandTile(
                         event.x / width.coerceAtLeast(1).toFloat(),
