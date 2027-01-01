@@ -112,6 +112,42 @@ class TeamRoundTest {
         assertTrue(result.matchOver)
     }
 
+    @Test fun computerPrefersImmediateAllFivesScoreOverOneExtraPip() {
+        val game = TeamRound(
+            mode = GameMode.ALL_FIVES,
+            hands = listOf(emptyList(), listOf(Tile(2, 4), Tile(1, 6)), emptyList(), emptyList()),
+            chain = listOf(Tile(1, 2)),
+            currentSeat = 1
+        )
+        val result = game.playComputerTurn()
+        assertEquals(listOf(Tile(1, 2), Tile(2, 4)), result.chain)
+        assertEquals(5, result.teamOneScore)
+    }
+
+    @Test fun computerPassesWhenItHasNoLegalMove() {
+        val game = TeamRound(
+            mode = GameMode.BLOCK,
+            hands = listOf(emptyList(), listOf(Tile(3, 4)), emptyList(), emptyList()),
+            chain = listOf(Tile(1, 2)),
+            currentSeat = 1
+        )
+        val result = game.playComputerTurn()
+        assertEquals(2, result.currentSeat)
+        assertEquals(1, result.consecutivePasses)
+        assertTrue(result.message.contains("فايت"))
+    }
+
+    @Test fun invalidSeatCannotMutateRoundOrCrash() {
+        val game = TeamRound(
+            mode = GameMode.BLOCK,
+            hands = listOf(listOf(Tile(1, 2)), emptyList(), emptyList(), emptyList())
+        )
+        val result = game.play(-1, Tile(1, 2), BoardEnd.RIGHT)
+        assertEquals(game.hands, result.hands)
+        assertEquals(game.chain, result.chain)
+        assertEquals(0, result.currentSeat)
+    }
+
     private fun TeamRound.canPlayAtForTest(tile: Tile, end: BoardEnd): Boolean =
         if (end == BoardEnd.LEFT) tile.matches(leftEnd!!) else tile.matches(rightEnd!!)
 }
