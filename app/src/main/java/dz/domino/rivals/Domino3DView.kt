@@ -23,7 +23,8 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
     private var touchStartY = 0f
     private var cameraYaw = 0f
     private var cameraPresetVersion = -1
-    var onTileSelected: ((Tile) -> Unit)? = null
+    var onTileDropped: ((Tile, BoardEnd) -> Unit)? = null
+    private var draggedTile: Tile? = null
     init {
         setEGLContextClientVersion(2)
         setRenderer(sceneRenderer)
@@ -47,24 +48,30 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
                 previousTouchY = event.y
                 touchStartX = event.x
                 touchStartY = event.y
+                draggedTile = sceneRenderer.pickHandTile(
+                    event.x / width.coerceAtLeast(1).toFloat(),
+                    event.y / height.coerceAtLeast(1).toFloat()
+                )
                 return true
             }
             MotionEvent.ACTION_UP -> {
                 val moved = kotlin.math.abs(event.x - touchStartX) +
                     kotlin.math.abs(event.y - touchStartY)
-                if (moved < 22f) {
-                    sceneRenderer.pickHandTile(
-                        event.x / width.coerceAtLeast(1).toFloat(),
-                        event.y / height.coerceAtLeast(1).toFloat()
-                    )?.let { onTileSelected?.invoke(it) }
+                val tile = draggedTile
+                if (tile != null && moved >= 22f) {
+                    val end = if (event.x < width / 2f) BoardEnd.LEFT else BoardEnd.RIGHT
+                    onTileDropped?.invoke(tile, end)
                 }
+                draggedTile = null
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                cameraYaw = (cameraYaw + (event.x - previousTouchX) * 0.45f) % 360f
+                if (draggedTile == null) {
+                    cameraYaw = (cameraYaw + (event.x - previousTouchX) * 0.45f) % 360f
+                    sceneRenderer.setCamera(cameraYaw)
+                }
                 previousTouchX = event.x
                 previousTouchY = event.y
-                sceneRenderer.setCamera(cameraYaw)
                 return true
             }
         }
@@ -169,31 +176,31 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             // Four serpentine rows keep the full 28-tile chain visible on the table.
             val snapshot = tiles.take(28)
             snapshot.forEachIndexed { index, tile ->
-                val row = index / 7
-                val column = index % 7
-                val x = if (row % 2 == 0) -3.45f + column * 1.15f
-                        else 3.45f - column * 1.15f
-                val z = -2.10f + row * 1.40f
+                val row = index / 6
+                val column = index % 6
+                val x = if (row % 2 == 0) -3.50f + column * 1.40f
+                        else 3.50f - column * 1.40f
+                val z = -2.80f + row * 1.40f
                 val rotation = if (row % 2 == 0) 0f else 90f
                 drawDomino(x, 0.005f, z, rotation, tile)
             }
             val hand = handTiles.take(7)
             val handStart = -(hand.size - 1) * 0.58f
             hand.forEachIndexed { index, tile ->
-                drawDomino(handStart + index * 1.16f, 0.018f, 3.05f, 0f, tile)
+                drawDomino(handStart + index * 1.16f, 0.018f, 3.05f, 0f, tile, 0.82f)
             }
         }
 
-        private fun drawDomino(x:Float,y:Float,z:Float,rotation:Float,tile:Tile) {
+        private fun drawDomino(x:Float,y:Float,z:Float,rotation:Float,tile:Tile,size:Float=1f) {
             val r=FloatArray(16); Matrix.setRotateM(r,0,rotation,0f,1f,0f)
             val t=FloatArray(16); Matrix.setIdentityM(t,0); Matrix.translateM(t,0,x,y,z)
             Matrix.multiplyMM(model,0,t,0,r,0)
-            draw(model,floatArrayOf(0.91f,0.87f,0.76f,1f),cube,cubeCount,0.78f,0.15f,0.40f)
+            draw(model,floatArrayOf(0.91f,0.87f,0.76f,1f),cube,cubeCount,0.78f*size,0.15f*size,0.40f*size)
             // dark center seam and two pip fields on the upper face
-            drawCubeAt(x,y+0.153f,z,rotation,0.025f,0.006f,0.34f,floatArrayOf(0.35f,0.31f,0.25f,1f))
+            drawCubeAt(x,y+0.153f*size,z,rotation,0.025f*size,0.006f*size,0.34f*size,floatArrayOf(0.35f,0.31f,0.25f,1f))
             val pipA=pipLayout(tile.left); val pipB=pipLayout(tile.right)
-            pipA.forEach { (px,pz)-> drawPip(x,y+0.158f,z,rotation,px-0.20f,pz) }
-            pipB.forEach { (px,pz)-> drawPip(x,y+0.158f,z,rotation,px+0.20f,pz) }
+            pipA.forEach { (px,pz)-> drawPip(x,y+0.158f*size,z,rotation,(px-0.20f)*size,pz*size,size) }
+            pipB.forEach { (px,pz)-> drawPip(x,y+0.158f*size,z,rotation,(px+0.20f)*size,pz*size,size) }
         }
 
         private fun pipLayout(n:Int):List<Pair<Float,Float>> {
@@ -202,13 +209,13 @@ class Domino3DView(context: Context) : GLSurfaceView(context) {
             val ids=when(n){0-> emptyList();1->listOf(4);2->listOf(0,8);3->listOf(0,4,8);4->listOf(0,2,6,8);5->listOf(0,2,4,6,8);else->listOf(0,2,3,5,6,8)}
             return ids.map { all[it] }
         }
-        private fun drawPip(x:Float,y:Float,z:Float,rot:Float,dx:Float,dz:Float) {
+        private fun drawPip(x:Float,y:Float,z:Float,rot:Float,dx:Float,dz:Float,size:Float) {
             val r=FloatArray(16); Matrix.setRotateM(r,0,rot,0f,1f,0f)
             val offset=FloatArray(16); Matrix.setIdentityM(offset,0); Matrix.translateM(offset,0,x,y,z)
             val translated=offset.copyOf(); Matrix.multiplyMM(offset,0,translated,0,r,0)
             val pos=FloatArray(4); Matrix.multiplyMV(pos,0,offset,0,floatArrayOf(dx,0f,dz,1f),0)
             val m=FloatArray(16); Matrix.setIdentityM(m,0); Matrix.translateM(m,0,pos[0],pos[1],pos[2])
-            draw(m,floatArrayOf(0.045f,0.05f,0.055f,1f),sphere,sphereCount,0.027f,0.009f,0.027f)
+            draw(m,floatArrayOf(0.045f,0.05f,0.055f,1f),sphere,sphereCount,0.027f*size,0.009f*size,0.027f*size)
         }
         private fun drawCubeAt(x:Float,y:Float,z:Float,rot:Float,sx:Float,sy:Float,sz:Float,c:FloatArray) {
             val m=FloatArray(16); Matrix.setIdentityM(m,0); Matrix.translateM(m,0,x,y,z)
