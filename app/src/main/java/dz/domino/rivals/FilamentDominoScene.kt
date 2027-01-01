@@ -38,7 +38,7 @@ fun FilamentDominoScene(
     ) {
         val table = rememberModelInstance(modelLoader, "models/domino_table_${tableTheme.coerceIn(0, 2)}.glb")
         val tableYaw = cameraAngle.toFloat()
-        Node(rotation = Rotation(y = -tableYaw)) {
+        Node(rotation = Rotation(y = tableYaw)) {
             table?.let { ModelNode(modelInstance = it, position = Position(y = 0f)) }
 
             // The chain is laid out in a compact serpentine formation so all 28 stones
