@@ -51,26 +51,32 @@ jobs:
           from pathlib import Path
           p = Path("app/src/main/java/com/dominorivals/dz/MainActivity.kt")
           s = p.read_text()
-          old_loader = '.addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))'
-          new_loader = '''.addPathHandler("/app/", WebViewAssetLoader.AssetsPathHandler(this, "public/"))
-                      .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this, "public/assets/"))'''
           old_url = 'webView.loadUrl("https://appassets.androidplatform.net/assets/public/index.html")'
-          new_url = 'webView.loadUrl("https://appassets.androidplatform.net/app/index.html")'
-          if old_loader not in s or old_url not in s:
-              raise SystemExit("Expected original WebView asset routing was not found; refusing to patch unexpected source.")
-          s = s.replace(old_loader, new_loader).replace(old_url, new_url)
+          new_url = 'webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")'
+          if old_url not in s:
+              raise SystemExit("Expected original WebView URL was not found; refusing to patch unexpected source.")
+          s = s.replace(old_url, new_url)
           p.write_text(s)
-          print("Patched WebView to serve /app/index.html and /assets/* from bundled public assets.")
+
+          assets = Path("app/src/main/assets")
+          public = assets / "public"
+          if not (public / "index.html").is_file():
+              raise SystemExit("Bundled public/index.html is missing.")
+          for source in (public / "assets").iterdir():
+              if source.is_file():
+                  (assets / source.name).write_bytes(source.read_bytes())
+          (assets / "index.html").write_bytes((public / "index.html").read_bytes())
+          print("Copied web entry point and bundles to Android AssetLoader root.")
           PY
 
       - name: Verify bundled web assets
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
         run: |
-          test -s app/src/main/assets/public/index.html
-          grep -q 'src="/assets/' app/src/main/assets/public/index.html
-          test -s app/src/main/assets/public/assets/index-CbMA6BCv.js
-          test -s app/src/main/assets/public/assets/index-Dq175A7R.css
+          test -s app/src/main/assets/index.html
+          grep -q 'src="/assets/' app/src/main/assets/index.html
+          test -s app/src/main/assets/index-CbMA6BCv.js
+          test -s app/src/main/assets/index-Dq175A7R.css
 
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
