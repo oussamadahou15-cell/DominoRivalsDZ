@@ -5,7 +5,6 @@ on:
     branches: [final-updated-build]
     paths:
       - 'DominoRivalsDZ-Final (1).zip'
-      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
