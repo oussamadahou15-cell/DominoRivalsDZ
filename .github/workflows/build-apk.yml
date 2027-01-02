@@ -72,6 +72,22 @@ jobs:
           test -s app/src/main/res/mipmap-nodpi/ic_launcher.png
           echo "Verified Android project, bundled web assets, and launcher icon."
 
+      - name: Apply Kotlin nullable-socket compile fix
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/java/com/dominorivals/dz/BluetoothClassicManager.kt')
+          s = p.read_text(encoding='utf-8')
+          old = '                connecting = false\\n                attachPeer(socket)'
+          new = '                connecting = false\\n                attachPeer(requireNotNull(socket))'
+          if old not in s:
+              raise SystemExit('Expected nullable-socket call site was not found; refusing an unsafe patch')
+          p.write_text(s.replace(old, new, 1), encoding='utf-8')
+          print('Patched connectToDevice: socket is checked non-null before attachPeer.')
+          PY
+
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle --no-daemon assembleDebug --stacktrace
