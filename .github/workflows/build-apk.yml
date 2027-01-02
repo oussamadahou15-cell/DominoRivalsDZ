@@ -4,7 +4,8 @@ on:
   push:
     branches: [final-updated-build]
     paths:
-      - 'DominoRivalsDZ-Final (1).zip'
+      - 'DominoRivalsDZ-Final (1)(2).zip'
+      - 'APK_BUILD_TRIGGER.md'
   workflow_dispatch:
 
 permissions:
@@ -20,9 +21,9 @@ jobs:
       - name: Verify uploaded archive
         shell: bash
         run: |
-          test -s "DominoRivalsDZ-Final (1).zip"
-          sha256sum "DominoRivalsDZ-Final (1).zip"
-          unzip -t "DominoRivalsDZ-Final (1).zip"
+          test -s "DominoRivalsDZ-Final (1)(2).zip"
+          sha256sum "DominoRivalsDZ-Final (1)(2).zip"
+          unzip -t "DominoRivalsDZ-Final (1)(2).zip"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -44,8 +45,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p extracted
-          unzip -q "DominoRivalsDZ-Final (1).zip" -d extracted
-          SETTINGS="$(find extracted -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -1)"
+          unzip -q "DominoRivalsDZ-Final (1)(2).zip" -d extracted
+          SETTINGS="$(find extracted -type f \\( -name settings.gradle.kts -o -name settings.gradle \\) | head -1)"
           if [ -z "$SETTINGS" ]; then
             echo "::error::No Gradle settings file found in the uploaded ZIP"
             exit 1
@@ -67,7 +68,6 @@ jobs:
 
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
         run: gradle --no-daemon assembleDebug --stacktrace
 
       - name: Upload APK artifact
