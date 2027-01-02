@@ -78,14 +78,16 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           p = Path('app/src/main/java/com/dominorivals/dz/BluetoothClassicManager.kt')
-          s = p.read_text(encoding='utf-8')
-          old = '                connecting = false\\n                attachPeer(socket)'
-          new = '                connecting = false\\n                attachPeer(requireNotNull(socket))'
-          if old not in s:
-              raise SystemExit('Expected nullable-socket call site was not found; refusing an unsafe patch')
-          p.write_text(s.replace(old, new, 1), encoding='utf-8')
-          print('Patched connectToDevice: socket is checked non-null before attachPeer.')
+          source = p.read_text(encoding='utf-8')
+          fixed, count = re.subn(r'attachPeer\(\s*socket\s*\)', 'attachPeer(requireNotNull(socket))', source)
+          if count != 1:
+              matches = [f'{i}: {line}' for i, line in enumerate(source.splitlines(), 1) if 'attachPeer' in line]
+              raise SystemExit(f'Expected exactly one attachPeer(socket) call, found {count}. Available lines: {matches}')
+          p.write_text(fixed, encoding='utf-8')
+          print('Patched exactly one nullable socket call; source archive remains unchanged.')
           PY
 
       - name: Build debug APK
