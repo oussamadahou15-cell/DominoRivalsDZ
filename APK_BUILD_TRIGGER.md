@@ -1,1 +1,1 @@
-Trigger commit for the corrected Android APK workflow using DominoRivalsDZ-Final (1)(2).zip.
+Trigger APK build after fixing Gradle settings file discovery. Archive: DominoRivalsDZ-Final (1)(2).zip.
