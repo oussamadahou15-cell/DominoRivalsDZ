@@ -6,6 +6,7 @@ on:
     paths:
       - 'DominoRivalsDZ-Final (1)(2).zip'
       - 'APK_BUILD_TRIGGER.md'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -46,9 +47,13 @@ jobs:
         run: |
           mkdir -p extracted
           unzip -q "DominoRivalsDZ-Final (1)(2).zip" -d extracted
-          SETTINGS="$(find extracted -type f \\( -name settings.gradle.kts -o -name settings.gradle \\) | head -1)"
+          SETTINGS="$(find extracted -type f -name 'settings.gradle.kts' -print -quit)"
+          if [ -z "$SETTINGS" ]; then
+            SETTINGS="$(find extracted -type f -name 'settings.gradle' -print -quit)"
+          fi
           if [ -z "$SETTINGS" ]; then
             echo "::error::No Gradle settings file found in the uploaded ZIP"
+            find extracted -maxdepth 4 -type f | head -80
             exit 1
           fi
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
@@ -64,7 +69,8 @@ jobs:
           test -s app/src/main/assets/public/index.html
           test -s app/src/main/assets/public/assets/index-sTAAdC6_.js
           test -s app/src/main/assets/public/assets/index-BYy5Ab7f.css
-          echo "Verified Android project and exact bundled web assets."
+          test -s app/src/main/res/mipmap-nodpi/ic_launcher.png
+          echo "Verified Android project, bundled web assets, and launcher icon."
 
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
