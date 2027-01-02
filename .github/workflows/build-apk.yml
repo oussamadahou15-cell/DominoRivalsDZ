@@ -82,12 +82,14 @@ jobs:
 
           p = Path('app/src/main/java/com/dominorivals/dz/BluetoothClassicManager.kt')
           source = p.read_text(encoding='utf-8')
-          fixed, count = re.subn(r'attachPeer\(\s*socket\s*\)', 'attachPeer(requireNotNull(socket))', source)
-          if count != 1:
-              matches = [f'{i}: {line}' for i, line in enumerate(source.splitlines(), 1) if 'attachPeer' in line]
-              raise SystemExit(f'Expected exactly one attachPeer(socket) call, found {count}. Available lines: {matches}')
+          matches = list(re.finditer(r'attachPeer\(\s*socket\s*\)', source))
+          if len(matches) != 2:
+              lines = [f'{n}: {line}' for n, line in enumerate(source.splitlines(), 1) if 'attachPeer' in line]
+              raise SystemExit(f'Expected two known attachPeer(socket) calls, found {len(matches)}. Available lines: {lines}')
+          target = matches[-1]
+          fixed = source[:target.start()] + 'attachPeer(requireNotNull(socket))' + source[target.end():]
           p.write_text(fixed, encoding='utf-8')
-          print('Patched exactly one nullable socket call; source archive remains unchanged.')
+          print('Patched second (nullable connectToDevice) socket call; archive unchanged.')
           PY
 
       - name: Build debug APK
