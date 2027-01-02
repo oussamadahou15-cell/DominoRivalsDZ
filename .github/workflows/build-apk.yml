@@ -1,8 +1,11 @@
-name: Build DominoRivalsDZ APK
+name: Build DominoRivalsDZ APK (new uploaded ZIP)
 
 on:
   push:
-    branches: [uploaded-zip-apk]
+    branches: [final-updated-build]
+    paths:
+      - 'DominoRivalsDZ-Final (1).zip'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -12,11 +15,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout uploaded source archive
+      - name: Checkout exact new revision
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v5
+      - name: Verify uploaded archive
+        shell: bash
+        run: |
+          test -s "DominoRivalsDZ-Final (1).zip"
+          sha256sum "DominoRivalsDZ-Final (1).zip"
+          unzip -t "DominoRivalsDZ-Final (1).zip"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
@@ -31,62 +41,40 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
-      - name: Extract project
+      - name: Extract the new project
         shell: bash
         run: |
           mkdir -p extracted
-          unzip -q DominoRivalsDZ-Final.zip -d extracted
-          SETTINGS="$(find extracted -name settings.gradle.kts -o -name settings.gradle | head -1)"
+          unzip -q "DominoRivalsDZ-Final (1).zip" -d extracted
+          SETTINGS="$(find extracted -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -1)"
           if [ -z "$SETTINGS" ]; then
-            echo "::error::No Gradle settings file found in uploaded ZIP"
+            echo "::error::No Gradle settings file found in the uploaded ZIP"
             exit 1
           fi
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+          echo "Using project directory: $(dirname "$SETTINGS")"
 
-      - name: Fix Android WebView asset routing
+      - name: Verify Android project and bundled web app
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/java/com/dominorivals/dz/MainActivity.kt")
-          s = p.read_text()
-          old_url = 'webView.loadUrl("https://appassets.androidplatform.net/assets/public/index.html")'
-          new_url = 'webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")'
-          if old_url not in s:
-              raise SystemExit("Expected original WebView URL was not found; refusing to patch unexpected source.")
-          s = s.replace(old_url, new_url)
-          p.write_text(s)
-
-          assets = Path("app/src/main/assets")
-          public = assets / "public"
-          if not (public / "index.html").is_file():
-              raise SystemExit("Bundled public/index.html is missing.")
-          for source in (public / "assets").iterdir():
-              if source.is_file():
-                  (assets / source.name).write_bytes(source.read_bytes())
-          (assets / "index.html").write_bytes((public / "index.html").read_bytes())
-          print("Copied web entry point and bundles to Android AssetLoader root.")
-          PY
-
-      - name: Verify bundled web assets
-        working-directory: ${{ env.PROJECT_DIR }}
-        shell: bash
-        run: |
-          test -s app/src/main/assets/index.html
-          grep -q 'src="/assets/' app/src/main/assets/index.html
-          test -s app/src/main/assets/index-CbMA6BCv.js
-          test -s app/src/main/assets/index-Dq175A7R.css
+          test -s app/build.gradle.kts
+          test -s app/src/main/AndroidManifest.xml
+          test -s app/src/main/java/com/dominorivals/dz/MainActivity.kt
+          test -s app/src/main/assets/public/index.html
+          test -s app/src/main/assets/public/assets/index-sTAAdC6_.js
+          test -s app/src/main/assets/public/assets/index-BYy5Ab7f.css
+          echo "Verified Android project and exact bundled web assets."
 
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DominoRivalsDZ-debug-apk
+          name: DominoRivalsDZ-new-version-debug-apk
           path: extracted/**/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
