@@ -1,1 +1,1 @@
-Trigger commit for the corrected Android APK workflow. The original game archive is unchanged.
+Trigger commit for the corrected Android APK workflow using DominoRivalsDZ-Final (1)(2).zip.
